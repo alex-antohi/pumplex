@@ -49,7 +49,7 @@ Future<void> showChalkSheet(BuildContext context, LogStore store) {
   return showBrutalSheet(context, (_) => ChalkSheet(store: store), shellFraction: kChalkSheetFraction);
 }
 
-/// The gear-rack icon of a tool word id (tools/tool_icons.mjs).
+/// The icon of a tool word id (tools/tool_icons.mjs).
 String chalkToolIcon(String id) => 'assets/icons/tools/$id.png';
 
 /// The light slot behind a tool icon, the same.

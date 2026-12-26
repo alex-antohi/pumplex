@@ -54,16 +54,16 @@ void _checkClassScreen(WidgetTester t, {String key = 'class-card'}) {
   final lifters = t.widgetList(find.byType(CharacterSprite)).map((w) => t.getRect(find.byWidget(w)));
   expect(lifters.any((r) => card.inflate(1).contains(r.topLeft) && card.inflate(1).contains(r.bottomRight)), isTrue,
       reason: '$lifters in $card');
-  // Name and equipment only.
+  // The name only: the class says nothing about gear.
   final cls = classById('paladin');
-  expect(find.text(cls.equipment.toUpperCase()), findsOneWidget);
   final texts = find.descendant(of: find.byKey(ValueKey(key)), matching: find.byType(Text));
   final shown = {for (final w in t.widgetList<Text>(texts)) w.data};
   if (key == 'class-card') {
-    expect(shown, {cls.name.toUpperCase(), cls.equipment.toUpperCase()});
+    expect(shown, {cls.name.toUpperCase()});
   } else {
     // The setup screen's swipe area also holds the sex buttons' and EDIT FACE's texts.
-    expect(shown, containsAll({cls.name.toUpperCase(), cls.equipment.toUpperCase()}));
+    expect(shown, contains(cls.name.toUpperCase()));
+    expect(shown.where((w) => w!.contains('WEIGHTS')), isEmpty);
   }
 }
 
@@ -74,7 +74,7 @@ void main() {
     exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync());
   });
 
-  testWidgets('first setup: the class swipe on the lifter, the name and gear under it, then the dots', (t) async {
+  testWidgets('first setup: the class swipe on the lifter, the name under it, then the dots', (t) async {
     _phone(t);
     final store = await _store();
     await t.pumpWidget(GymApp(store: store));

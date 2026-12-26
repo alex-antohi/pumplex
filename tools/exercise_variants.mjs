@@ -686,7 +686,7 @@ const GRID = [
 // The variation fixes (docs/variation-fixes-plan.md, 3 Dec 2026) add:
 // - the tool rank (R1): the order of `tools` is the card's rank of its
 //   tools, most typical first; Rings is always last. The app opens a card on
-//   the normal variant of the first tool that is lit in the CHALK rack.
+//   the normal variant of its first ranked tool.
 // - `normal` (R1): the normal variant of a tool (its modifiers; default {}).
 // - `fold` (R2): a value that is the tool's default; in the data it is null
 //   (S3), and its word is the chip of "no value" (a card's `fold` is every tool's).

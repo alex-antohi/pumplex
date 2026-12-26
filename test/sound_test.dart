@@ -17,6 +17,8 @@ import 'package:gym_app/store.dart';
 import 'fixtures/started.dart';
 import 'flows/support.dart' show inSection;
 import 'swipe_log.dart';
+import 'fixtures/cards.dart';
+import 'package:gym_app/game/chalk.dart';
 
 /// Keeps the ids it is asked to play.
 class _Recorder implements SoundOut {
@@ -39,7 +41,7 @@ Future<(LogStore, String)> _open(WidgetTester t, {Map<String, Object> prefs = co
   SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson()), ...prefs});
   final p = await SharedPreferences.getInstance();
   final store = LogStore(p, clock: () => DateTime(2026, 11, 21, 10));
-  final ids = store.chalkCards(const {}).take(3).map((g) => store.variantFor(g).id).toList();
+  final ids = allCards().take(3).map((g) => rackDefault(g).id).toList();
   startWorkout(store, ids);
   for (var i = 0; i < 3; i++) {
     logSet(store, ids.first);

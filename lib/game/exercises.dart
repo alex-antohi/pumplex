@@ -607,19 +607,6 @@ ExerciseCatalog catalogWithMade(ExerciseCatalog base, List<MadeVariant> records,
   return out.isEmpty ? cat : ExerciseCatalog([...real, ...out]);
 }
 
-// ---------------------------------------------------------------- class
-
-/// The equipment each class trains with (D50): the gear it lights (D89),
-/// never a filter. Every class also gets 'body only'. Since
-/// D90 step 2 the two balls are one tool (`ball`) and rings are the
-/// Scrapper's (`rings`); the same gear as TOOL words: chalk.dart's classGear.
-const classEquipment = <String, Set<String>>{
-  'scrapper': {'body only', 'rings'},
-  'bruiser': {'body only', 'dumbbell', 'kettlebells', 'bands', 'ball'},
-  'paladin': {'body only', 'barbell', 'e-z curl bar', 'dumbbell', 'kettlebells'},
-  'cablemancer': {'body only', 'machine', 'cable'},
-};
-
 // ------------------------------------------------------------ body part
 
 class BodyPart {

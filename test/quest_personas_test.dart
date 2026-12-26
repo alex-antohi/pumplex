@@ -107,7 +107,7 @@ void main() {
     // The plan, built by hand: 4 days.
     final parsed = <({String title, List<String> ids})>[];
     for (final (title, kind) in [('Upper A', 'upper'), ('Lower A', 'lower'), ('Upper B', 'upper'), ('Lower B', 'lower')]) {
-      final ids = buildDay(kind, difficulty: 3, fits: s.fitsMyGear);
+      final ids = buildDay(kind, difficulty: 3);
       expect(ids.length, greaterThanOrEqualTo(4), reason: title);
       parsed.add((title: title, ids: ids));
     }

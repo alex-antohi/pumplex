@@ -4,16 +4,15 @@
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/plan.dart';
 
-/// A day of kind [kind] ([dayPatterns]) in the size of [difficulty], with
-/// moves that [fits] the gear. Deterministic.
-List<String> buildDay(String kind,
-        {required int difficulty, required bool Function(CatalogExercise) fits, Set<String> avoid = const {}}) =>
+/// A day of kind [kind] ([dayPatterns]) in the size of [difficulty].
+/// Deterministic.
+List<String> buildDay(String kind, {required int difficulty, Set<String> avoid = const {}, ExerciseCatalog? catalog}) =>
     buildFromPatterns(dayPatterns[kind] ?? dayPatterns['full']!,
-        size: daySize(difficulty), difficulty: difficulty, fits: fits, avoid: avoid);
+        size: daySize(difficulty), difficulty: difficulty, avoid: avoid, catalog: catalog);
 
 /// A plan for a class and mode: full body A / B, upper / lower, or push /
 /// pull / legs, with the ids d1, d2 ...
-List<PlanDay> starterCycle(String classId, int difficulty, {bool Function(CatalogExercise)? fits}) {
+List<PlanDay> starterCycle(String classId, int difficulty, {ExerciseCatalog? catalog}) {
   final kinds = classId == 'scrapper' || difficulty <= 1
       ? ['fullA', 'fullB']
       : difficulty <= 3
@@ -21,6 +20,6 @@ List<PlanDay> starterCycle(String classId, int difficulty, {bool Function(Catalo
           : ['push', 'pull', 'legs'];
   return [
     for (final (i, kind) in kinds.indexed)
-      PlanDay(id: 'd${i + 1}', kind: kind, exercises: buildDay(kind, difficulty: difficulty, fits: fits ?? (_) => true)),
+      PlanDay(id: 'd${i + 1}', kind: kind, exercises: buildDay(kind, difficulty: difficulty, catalog: catalog)),
   ];
 }

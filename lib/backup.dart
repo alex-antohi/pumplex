@@ -3,7 +3,6 @@
 
 import 'dart:convert';
 
-import 'game/chalk.dart';
 import 'game/exercises.dart';
 import 'game/forge.dart';
 import 'game/model.dart';
@@ -88,10 +87,10 @@ Map<String, String> _read(Map<String, dynamic> data) {
     LogStore.sessionsKey: jsonEncode([for (final s in past) s.toJson()]),
     if (open != null) LogStore.openSessionKey: jsonEncode(open.toJson()),
     LogStore.favoritesKey: jsonEncode(_texts(data[LogStore.favoritesKey] ?? const [])),
-    LogStore.myGearKey: jsonEncode(MyGear.fromJson({
+    LogStore.myGearKey: jsonEncode({
       'added': _texts(gear['added'] ?? const []),
       'removed': _texts(gear['removed'] ?? const []),
-    }).toJson()),
+    }),
     LogStore.forgedKey: jsonEncode([for (final f in forged) f.toJson()]),
     LogStore.madeKey: jsonEncode([for (final m in made) m.toJson()]),
     if (plan != null) LogStore.planKey: jsonEncode(plan.toJson()),

@@ -11,14 +11,14 @@ import 'package:gym_app/store.dart';
 
 import 'support.dart';
 
-/// A phone with a plan, a past workout, a forged exercise, gear and a chosen
-/// variant.
+/// A phone with a plan, a past workout, a forged exercise, and the two old
+/// values ("my gear" and the picks per card).
 Future<Phone> full(WidgetTester t) async {
   final p = await phone(t, plan: threeDays());
   final move = p.store.forge({'move.curl', 'tool.dumbbell'}, 'biceps', null, toToday: false);
   pastWorkout(p, {squat: 2, move.id: 1}, day: 'd1');
-  p.store.pickVariant(row);
-  p.store.toggleGear('kettlebell');
+  await p.prefs.setString(LogStore.pickedVariantsKey, jsonEncode({'move:row': [row]}));
+  await p.prefs.setString(LogStore.myGearKey, jsonEncode({'added': ['kettlebell'], 'removed': <String>[]}));
   return p;
 }
 
@@ -58,7 +58,7 @@ void main() {
     expect(p.store.totalXp, xp);
   });
 
-  testWidgets('the backup also holds the chosen variants (D419)', (t) async {
+  testWidgets('the backup still holds the old picks per card (D419)', (t) async {
     final files = Files(t);
     final old = await full(t);
     final file = await saveBackup(t, old, files);

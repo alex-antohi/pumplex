@@ -26,10 +26,8 @@ import 'package:gym_app/store.dart';
 import 'package:gym_app/views/chalk.dart' show chalkConnectors, chalkPipLabel, kChalkTap;
 import 'package:gym_app/views/play.dart' show SessionPage;
 import 'package:gym_app/views/forge.dart' show forgeShown;
+import 'fixtures/cards.dart';
 
-/// The cards of the class and mode, in the Suggested order: the cards the
-/// carousel keeps (D82). The old filter list (store.cards) is gone.
-List<ExerciseGroup> _cards(LogStore s) => s.chalkCards(const {}); // every card, the most common first
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -265,7 +263,7 @@ void main() {
     final card = shown.firstWhere((g) => g.variants.any((v) => v.id == 'Dumbbell_Flyes'));
     // The card has no chips: it shows and adds the usual tool's variation,
     // not the Dumbbell Fly the words found (owner, 20 Dec 2026).
-    final home = rackDefault(card, const []);
+    final home = rackDefault(card);
     expect(find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key! as ValueKey<String>).value.startsWith('mod-'), description: 'a chip'), findsNothing);
     expect(find.byKey(ValueKey('chalk-result-add-${home.id}')), findsOneWidget);
     expect(store.todayIds, isEmpty);
@@ -346,7 +344,7 @@ void main() {
     await t.tap(find.byKey(const ValueKey('chalk-focus.upper')));
     await _frames(t, 20);
     expect(store.chalk, isEmpty);
-    expect(find.byKey(ValueKey('chalk-card-${store.chalkCards(const <String>{}).first.key}')), findsOneWidget);
+    expect(find.byKey(ValueKey('chalk-card-${allCards().first.key}')), findsOneWidget);
     expect(find.byKey(const ValueKey('chalk-lifter')), findsNothing);
     expect(t.takeException(), isNull);
   });
@@ -366,7 +364,7 @@ void main() {
     await t.tap(find.byKey(const ValueKey('chalk-back-today')));
     await _frames(t, 20);
     // The next open: nothing picked, every exercise in the list.
-    final all = store.chalkCards(const <String>{}).length;
+    final all = allCards().length;
     int cards() => find.byWidgetPredicate((w) => w.key is ValueKey<String> && (w.key as ValueKey<String>).value.startsWith('chalk-card-'), skipOffstage: false).evaluate().length;
     await openChalkSheet(t, carryWords: false);
     await _frames(t, 10);
@@ -411,7 +409,7 @@ void main() {
     await openChalkSheet(t);
     await _frames(t, 10);
     final card = ChalkIndex.of(exerciseCatalog).search(store.chalk).firstWhere((g) => g.variants.length > 20);
-    final home = rackDefault(card, const []);
+    final home = rackDefault(card);
     final inCard = find.byKey(ValueKey('chalk-card-${card.key}'));
     await t.scrollUntilVisible(inCard, 80, scrollable: _resultsList);
     await t.pump();
@@ -449,7 +447,7 @@ void main() {
     await _frames(t, 10);
     final cards = ChalkIndex.of(exerciseCatalog).search(store.chalk);
     final card = cards.firstWhere((g) => g.variants.length > 1);
-    final first = rackDefault(card, const []), second = first;
+    final first = rackDefault(card), second = first;
     await t.scrollUntilVisible(find.byKey(ValueKey('chalk-card-${card.key}')), 80, scrollable: _resultsList);
     await t.pump();
     final inCard = find.byKey(ValueKey('chalk-card-${card.key}'));
@@ -596,8 +594,8 @@ void main() {
     store.setChalk({'move.bench'});
     await _frames(t, 20);
     final index = ChalkIndex.of(exerciseCatalog);
-    final card = store.chalkCards(store.chalk).firstWhere((g) => g.variants.length > 20);
-    final home = rackDefault(card, const []);
+    final card = allCards(store.chalk).firstWhere((g) => g.variants.length > 20);
+    final home = rackDefault(card);
     // A variation that is not the default, and one of its own words.
     final word = [
       for (final v in card.variants)
@@ -620,9 +618,9 @@ void main() {
 
   testWidgets('DONE: wipes the words, closes CHALK, the picked card stays', (t) async {
     final store = await _openApp(t);
-    final a = _cards(store)[2], b = _cards(store)[5];
-    addCard(store, store.variantFor(a).id);
-    addCard(store, store.variantFor(b).id);
+    final a = allCards()[2], b = allCards()[5];
+    addCard(store, rackDefault(a).id);
+    addCard(store, rackDefault(b).id);
     store.setChalk({'tool.barbell', 'move.press'});
     await _frames(t, 4);
     await openChalkSheet(t); // from the ADD EXERCISE card

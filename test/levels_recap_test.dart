@@ -14,6 +14,8 @@ import 'package:gym_app/game/model.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
+import 'fixtures/cards.dart';
+import 'package:gym_app/game/chalk.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -73,7 +75,7 @@ void main() {
       SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
       final prefs = await SharedPreferences.getInstance();
       final store = LogStore(prefs, clock: () => now);
-      final id = store.variantFor(store.chalkCards(const {}).first).id;
+      final id = rackDefault(allCards().first).id;
       logSet(store, id);
       logSet(store, id);
       logSet(store, id);

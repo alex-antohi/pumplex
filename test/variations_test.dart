@@ -167,7 +167,7 @@ void main() {
     expect(score('push-up|bodyweight|decline|close grip'), 4);
     expect(score('pull-up|bodyweight|band assisted|medium grip|reverse grip'), 2);
     expect(score('pull-up|bodyweight|weighted|medium grip|reverse grip'), 5);
-    // Bargain Bruiser gear for 3 moves: lit for the class (D89).
+    // 3 moves with bands or a kettlebell.
     for (final (id, en, ro) in [
       ('face pull|bands', 'Band Face Pull', 'Face Pull cu bandă'),
       ('hip abduction|bands', 'Band Hip Abduction', 'Abducții cu bandă'),
@@ -175,7 +175,7 @@ void main() {
     ]) {
       expect(score(id), 2, reason: id);
       expect((label(id, 'en'), label(id, 'ro')), (en, ro), reason: id);
-      expect(fitsGear(exerciseCatalog.byId[id]!, MyGear.none.lit('bruiser')), isTrue, reason: id);
+      expect(const {'bands', 'kettlebell'}, contains(chalkToolOf(exerciseCatalog.byId[id]!)), reason: id);
     }
     // The completed grids of the owner's example.
     final push = exerciseCatalog.byKey['move:push-up']!;

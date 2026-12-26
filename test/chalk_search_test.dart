@@ -29,12 +29,6 @@ void main() {
     expect(!match.contains(false) || !match.sublist(match.indexOf(false)).contains(true), isTrue);
   });
 
-  test('lit gear sorts first inside the matching part', () {
-    final cards = index.search({'move.bench'}, lit: ['dumbbell']);
-    final v = card(cards, 'Bench Press').variants;
-    expect(chalkToolOf(v.first), 'dumbbell');
-  });
-
   test('count is the rows of results, and 0 when no card matches', () {
     for (final line in [<String>{}, {'move.curl'}, {'body.arms', 'tool.barbell'}]) {
       expect(index.count(line), index.results(line).length);

@@ -23,6 +23,7 @@ import 'package:gym_app/views/chalk.dart' show kChalkTap;
 import 'package:gym_app/store.dart';
 import 'open_chalk_helper.dart';
 import 'fixtures/plan_days.dart';
+import 'fixtures/cards.dart';
 
 const _scrapper = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -45,7 +46,7 @@ Future<LogStore> _open(WidgetTester t, {Map<String, Object> prefs = const {}, bo
   SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_scrapper.toJson()), ...prefs});
   final sp = await SharedPreferences.getInstance();
   final store = LogStore(sp, clock: () => DateTime(2026, 11, 21, 10));
-  if (plan) store.setPlan(Plan([PlanDay(id: 'd1', kind: 'push', exercises: buildDay('push', difficulty: store.difficulty, fits: store.fitsMyGear))]));
+  if (plan) store.setPlan(Plan([PlanDay(id: 'd1', kind: 'push', exercises: buildDay('push', difficulty: store.difficulty))]));
   await t.pumpWidget(GymApp(store: store));
   await _frames(t);
   if (find.byKey(const ValueKey('intro-card')).evaluate().isNotEmpty) {
@@ -172,7 +173,7 @@ void main() {
     // No tool chips: the tool is on the card.
     expect(_keys(t, 'chalk-tool.'), isEmpty);
     // The list: the cards of the search with no word.
-    final all = store.chalkCards(const <String>{});
+    final all = allCards();
     expect(_cards(t), isNotEmpty);
     expect(_cards(t), all.map((g) => g.key));
     // Gone: the GEAR and FOCUS cards, the rack, the body figure, the rows.
@@ -213,7 +214,7 @@ void main() {
         expect(store.chalk, {'focus.$part'});
         expect(_lit(t, 'focus.$part'), isTrue);
         expect(_keys(t, 'chalk-focus.'), [..._parts.keys, ..._muscles[part]!.keys]);
-        final cards = store.chalkCards({'focus.$part'});
+        final cards = allCards({'focus.$part'});
         expect(cards, hasLength(_parts[part]!));
         expect(_cards(t), cards.map((g) => g.key));
       }
@@ -235,7 +236,7 @@ void main() {
     expect(_rects(t), before);
     expect(_lit(t, 'focus.upper'), isTrue);
     expect(_lit(t, 'focus.biceps'), isTrue);
-    final biceps = store.chalkCards(store.chalk);
+    final biceps = allCards(store.chalk);
     expect(biceps, hasLength(_muscles['upper']!['biceps']!));
     expect(_cards(t), biceps.map((g) => g.key));
     for (final g in biceps) {
@@ -349,8 +350,8 @@ void main() {
   });
 
   testWidgets('a card with one tool has no tool button', (t) async {
-    final store = await _open(t);
-    final one = store.chalkCards(const <String>{}).firstWhere((g) => g.variants.map(chalkToolOf).toSet().length == 1);
+    await _open(t);
+    final one = allCards().firstWhere((g) => g.variants.map(chalkToolOf).toSet().length == 1);
     expect(_tool(t, _bench), isNotNull);
     expect(_k('chalk-add-${one.key}'), findsOneWidget);
     expect(_tool(t, one.key), isNull);
@@ -502,14 +503,10 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('the list is the most common first, then by name; the class and my gear have no effect', (t) async {
+  testWidgets('the list is the most common first, then by name; no card has a gear mark', (t) async {
     final sorted = [...exerciseCatalog.groups]..sort((a, b) => a.rank != b.rank ? a.rank - b.rank : a.name.compareTo(b.name));
     final order = [for (final g in sorted) g.key];
-    final store = await _open(t);
-    expect(_cards(t), order);
-    store.toggleGear('cable');
-    store.toggleGear('rings');
-    await _frames(t, 4);
+    await _open(t);
     expect(_cards(t), order);
     expect(_tool(t, _bench), 'BARBELL');
     expect(find.bySemanticsLabel('my gear'), findsNothing);
@@ -726,23 +723,11 @@ void main() {
     expect(chalkOldWords({'focus.upper', 'move.curl'}), {'move.curl'});
   });
 
-  test('D201: rackOrder is the class tools first, then the rest, each tool once', () {
-    for (final c in classGear.keys) {
-      final ids = [for (final w in rackOrder(c)) w.id];
-      expect(ids.toSet().length, ids.length, reason: c);
-      expect(ids.length, chalkRackTools.length, reason: c);
-      final own = {...classGear[c]!, 'bodyweight'};
-      expect(ids.take(own.length).toSet(), own, reason: c);
-      expect(ids.skip(own.length).toList(), [for (final w in chalkRackTools) if (!own.contains(w.id)) w.id], reason: c);
-    }
-  });
-
   test('P6: Band-Assisted Pull-Up needs the band tool; a padded day never gets Ab Wheel Rollout', () {
     exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync());
     expect(chalkToolOf(exerciseCatalog.byId['Band_Assisted_Pull-Up']!), 'bands');
-    expect(fitsGear(exerciseCatalog.byId['Band_Assisted_Pull-Up']!, ['bodyweight']), isFalse);
-    expect(fitsGear(exerciseCatalog.byId['Band_Assisted_Pull-Up']!, ['bands']), isTrue);
-    final days = starterCycle('scrapper', 0, fits: (e) => fitsGear(e, ['bodyweight', 'rings']));
+    final days = starterCycle('scrapper', 0,
+        catalog: ExerciseCatalog(exerciseCatalog.all.where((e) => const {'bodyweight', 'rings'}.contains(chalkToolOf(e))).toList()));
     for (final d in days) {
       expect(d.exercises, isNot(contains('Ab_Roller')));
       expect(d.exercises, isNot(contains('Band_Assisted_Pull-Up')));

@@ -34,19 +34,11 @@ void main() {
   setUpAll(() => exerciseCatalog = ExerciseCatalog.parse(File(ExerciseCatalog.asset).readAsStringSync()));
 
   group('kept on the phone', () {
-    test('the picked card and exercise come back after closing the app', () async {
+    test('the picked card comes back after closing the app', () async {
       final (store, prefs) = await _store();
       store.setPickedCard('move:bench press');
-      store.pickVariant('Decline_Barbell_Bench_Press');
       final again = LogStore(prefs, clock: () => _now);
       expect(again.pickedCard, 'move:bench press');
-      final card = exerciseCatalog.byKey['move:bench press']!;
-      expect(again.variantFor(card).id, 'Decline_Barbell_Bench_Press');
-      // A CHALK search does not change the saved pick.
-      again.setChalk({'tool.barbell', 'move.press'});
-      expect(again.variantFor(card).id, 'Decline_Barbell_Bench_Press');
-      // In the backup (D419).
-      expect(again.backupJson(), contains(LogStore.pickedVariantsKey));
     });
 
     test('an old saved filter (before D82) is ignored', () async {

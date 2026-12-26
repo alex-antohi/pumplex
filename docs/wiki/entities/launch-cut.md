@@ -45,8 +45,7 @@ it is not on main yet. See [[launch-cut-lessons]].
 
 ## Side effects
 
-- "My gear" has no control in the picker. Until 26 Dec 2026 the gear rack showed only in BUILD A PLAN when no tool was lit; it is gone ([[plan-builder-removed-lessons]]),
-  so the gear is the class gear.
+- No class has gear and "my gear" is gone (26 Dec 2026, [[tool-on-card-05-lessons]]). The class is only an outfit.
 
 ## Open
 

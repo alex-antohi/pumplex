@@ -52,64 +52,56 @@ void main() {
     _now = _now.add(Duration(days: days));
   }
 
-  bool Function(CatalogExercise) fitsClass(String c) {
-    final lit = MyGear.none.lit(c);
-    return (e) => fitsGear(e, lit);
-  }
+  /// The exercise list with only the exercises that [keep] takes.
+  ExerciseCatalog only(bool Function(CatalogExercise) keep) => ExerciseCatalog(exerciseCatalog.all.where(keep).toList());
+  ExerciseCatalog onlyTools(Set<String> tools) => only((e) => tools.contains(chalkToolOf(e)));
+  const classes = ['scrapper', 'bruiser', 'paladin', 'cablemancer'];
 
-  test('dayVariant: the rack default (as CHALK shows it); a HARD one falls back to an easier variant', () {
-    for (final c in ['scrapper', 'bruiser', 'paladin', 'cablemancer']) {
-      final lit = MyGear.none.lit(c);
-      bool fits(CatalogExercise e) => fitsGear(e, lit);
-      for (final g in exerciseCatalog.groups) {
-        if (!g.variants.any((v) => !v.made && fits(v))) continue;
-        final home = rackDefault(g, lit);
-        if (!fits(home)) continue; // no lit tool: CHALK opens the card's first tool, a day skips it
-        if (home.mods['type'] == 'Ab Wheel') continue; // the builder skips the ab wheel (P6)
-        // Nightmare: nothing is HARD, so the day takes the rack default.
-        expect(dayVariant(g, difficulty: 5, fits: fits), home, reason: '$c ${g.key}');
-        // Sofa: a HARD rack default gives way to a variant that is not HARD, when one fits.
-        final sofa = dayVariant(g, difficulty: 0, fits: fits)!;
-        final easy = g.variants.where((v) => !v.made && fits(v) && !isHardFor(v, 0));
-        if (isHardFor(home, 0) && easy.isNotEmpty) {
-          expect(isHardFor(sofa, 0), isFalse, reason: '$c ${g.key} sofa');
-        } else if (!isHardFor(home, 0)) {
-          expect(sofa, home, reason: '$c ${g.key} sofa');
-        }
+  test('dayVariant: the usual tool (as ADD EXERCISE shows it); a HARD one falls back to an easier variant', () {
+    for (final g in exerciseCatalog.groups) {
+      if (g.variants.every((v) => v.made)) continue;
+      final home = rackDefault(g);
+      if (home.mods['type'] == 'Ab Wheel') continue; // the builder skips the ab wheel (P6)
+      // Nightmare: nothing is HARD, so the day takes the usual tool.
+      expect(dayVariant(g, difficulty: 5), home, reason: g.key);
+      // Sofa: a HARD usual tool gives way to a variant that is not HARD, when one exists.
+      final sofa = dayVariant(g, difficulty: 0)!;
+      final easy = g.variants.where((v) => !v.made && !isHardFor(v, 0));
+      if (isHardFor(home, 0) && easy.isNotEmpty) {
+        expect(isHardFor(sofa, 0), isFalse, reason: '${g.key} sofa');
+      } else if (!isHardFor(home, 0)) {
+        expect(sofa, home, reason: '${g.key} sofa');
       }
     }
   });
 
-  test('buildDay: the mode size, one variant per move, the class gear, every class, mode and kind', () {
-    for (final c in classGear.keys) {
-      final fits = fitsClass(c);
-      for (var d = 0; d < 6; d++) {
-        for (final k in dayKinds) {
-          final ids = buildDay(k, difficulty: d, fits: fits);
-          final why = '$c $d $k';
-          expect(ids.length, daySize(d), reason: why);
-          expect({for (final id in ids) exerciseCatalog.groupKeyOf(id)}.length, ids.length, reason: why);
-          for (final id in ids) {
-            final e = exerciseCatalog.byId[id]!;
-            expect(fits(e), isTrue, reason: '$why $id');
-            expect(id.startsWith('custom_') || e.made, isFalse, reason: '$why $id');
-          }
-          expect(buildDay(k, difficulty: d, fits: fits), ids, reason: 'deterministic $why');
+  test('buildDay: the mode size, one variant per move, every mode and kind', () {
+    for (var d = 0; d < 6; d++) {
+      for (final k in dayKinds) {
+        final ids = buildDay(k, difficulty: d);
+        final why = '$d $k';
+        expect(ids.length, daySize(d), reason: why);
+        expect({for (final id in ids) exerciseCatalog.groupKeyOf(id)}.length, ids.length, reason: why);
+        for (final id in ids) {
+          final e = exerciseCatalog.byId[id]!;
+          expect(id.startsWith('custom_') || e.made, isFalse, reason: '$why $id');
         }
+        expect(buildDay(k, difficulty: d), ids, reason: 'deterministic $why');
       }
     }
     expect(daySizes, [3, 3, 4, 5, 6, 8]);
   });
 
   test('buildDay: the kind leads with its patterns; avoid skips a move', () {
-    final fits = fitsClass('paladin');
     String pat(String id) => exerciseCatalog.byId[id]!.pattern!;
-    expect(buildDay('push', difficulty: 2, fits: fits).map(pat), ['hpush', 'vpush', 'triceps', 'raise']);
-    expect(buildDay('legs', difficulty: 2, fits: fits).map(pat), ['squat', 'hinge', 'single', 'calves']);
-    expect(buildDay('fullA', difficulty: 0, fits: fits).map(pat), ['squat', 'hpush', 'hpull']);
-    expect(buildDay('fullB', difficulty: 0, fits: fits).map(pat), ['hinge', 'hpull', 'antiext']); // D169 head; Q9: a niche HARD vpull gives way to a row; P5: Dead Bug, not the HARD Crunch
-    final first = buildDay('push', difficulty: 0, fits: fits).first;
-    final other = buildDay('push', difficulty: 0, fits: fits, avoid: {first}).first;
+    // A gym with free weights only.
+    final free = onlyTools({'barbell', 'ezbar', 'dumbbell', 'kettlebell', 'bodyweight'});
+    expect(buildDay('push', difficulty: 2, catalog: free).map(pat), ['hpush', 'vpush', 'triceps', 'raise']);
+    expect(buildDay('legs', difficulty: 2, catalog: free).map(pat), ['squat', 'hinge', 'single', 'calves']);
+    expect(buildDay('fullA', difficulty: 0, catalog: free).map(pat), ['squat', 'hpush', 'hpull']);
+    expect(buildDay('fullB', difficulty: 0, catalog: free).map(pat), ['hinge', 'hpull', 'antiext']); // D169 head; Q9: a niche HARD vpull gives way to a row; P5: Dead Bug, not the HARD Crunch
+    final first = buildDay('push', difficulty: 0, catalog: free).first;
+    final other = buildDay('push', difficulty: 0, avoid: {first}, catalog: free).first;
     expect(exerciseCatalog.groupKeyOf(other), isNot(exerciseCatalog.groupKeyOf(first)));
     expect(pat(other), 'hpush');
   });
@@ -117,8 +109,6 @@ void main() {
   group('buildFromPatterns over a whole plan (D169)', () {
     String pat(String id) => exerciseCatalog.byId[id]!.pattern!;
     List<String> all(List<PlanDay> p) => [for (final d in p) ...d.exercises!];
-    const classes = ['scrapper', 'bruiser', 'paladin', 'cablemancer'];
-
     test('new list heads: Full B and Lower', () {
       expect(dayPatterns['fullB']!.take(5), ['hinge', 'vpull', 'flex', 'vpush', 'single']);
       expect(dayPatterns['lower']!.take(5), ['squat', 'hinge', 'single', 'antiext', 'calves']);
@@ -131,7 +121,7 @@ void main() {
       const core = {'flex', 'antiext', 'rotation'};
       for (final c in classes) {
         for (var d = 0; d < 6; d++) {
-          final pats = all(starterCycle(c, d, fits: fitsClass(c))).map(pat).toSet();
+          final pats = all(starterCycle(c, d)).map(pat).toSet();
           for (final (name, set) in [('legs', legs), ('push', push), ('pull', pull), ('core', core)]) {
             expect(pats.intersection(set), isNotEmpty, reason: '$c $d $name');
           }
@@ -141,25 +131,23 @@ void main() {
 
     test('HARD rule: not HARD first; else one step HARD at most; else the slot is left out', () {
       for (final c in classes) {
-        final fits = fitsClass(c);
         for (var d = 0; d < 6; d++) {
-          for (final id in all(starterCycle(c, d, fits: fits))) {
+          for (final id in all(starterCycle(c, d))) {
             expect((exerciseCatalog.byId[id]!.score ?? 0) <= d + 2, isTrue, reason: '$c $d $id');
           }
         }
       }
       // Only HARD variants (score 3 at Sofa, two steps): the slot is left out.
-      final hard = buildFromPatterns(['hpush', 'hpull'], size: 2, difficulty: 0, fits: (e) => (e.score ?? 0) >= 3);
+      final hard = buildFromPatterns(['hpush', 'hpull'], size: 2, difficulty: 0, catalog: only((e) => (e.score ?? 0) >= 3));
       expect(hard, isEmpty);
       // One step HARD (score 2 at Sofa) is taken when nothing easier fits.
-      final one = buildFromPatterns(['hpush', 'hpull', 'squat'], size: 3, difficulty: 0, fits: (e) => e.score == 2);
+      final one = buildFromPatterns(['hpush', 'hpull', 'squat'], size: 3, difficulty: 0, catalog: only((e) => e.score == 2));
       expect(one, isNotEmpty);
       expect(one.every((id) => exerciseCatalog.byId[id]!.score == 2), isTrue);
       // A move with a not-HARD variant wins over an earlier, more common one that is HARD.
-      final fits = fitsClass('scrapper');
-      for (final id in buildFromPatterns(['squat', 'hpush', 'hpull', 'hinge'], size: 4, difficulty: 0, fits: fits)) {
-        final g = exerciseCatalog.groupOf(id)!;
-        final easy = g.variants.any((v) => fits(v) && !isHardFor(v, 0));
+      final few = onlyTools({'bodyweight', 'rings'});
+      for (final id in buildFromPatterns(['squat', 'hpush', 'hpull', 'hinge'], size: 4, difficulty: 0, catalog: few)) {
+        final easy = few.groupOf(id)!.variants.any((v) => !isHardFor(v, 0));
         if (easy) expect(isHardFor(exerciseCatalog.byId[id]!, 0), isFalse, reason: id);
       }
     });
@@ -169,7 +157,7 @@ void main() {
 
     test('P5: at Sofa no core move is HARD while an easy one fits (Dead Bug, not Crunch)', () {
       for (final c in classes) {
-        final p = starterCycle(c, 0, fits: fitsClass(c));
+        final p = starterCycle(c, 0);
         for (final day in p) {
           for (final id in day.exercises!.where((id) => coreSet.contains(pat(id)))) {
             expect(isHardFor(exerciseCatalog.byId[id]!, 0), isFalse, reason: '$c $id');
@@ -182,7 +170,7 @@ void main() {
     test('P7: core moves are at the end of every day', () {
       for (final c in classes) {
         for (var d = 0; d < 6; d++) {
-          final p = starterCycle(c, d, fits: fitsClass(c));
+          final p = starterCycle(c, d);
           for (final day in p) {
             final pats = [for (final id in day.exercises!) coreSet.contains(pat(id))];
             final firstCore = pats.indexOf(true);
@@ -196,7 +184,7 @@ void main() {
       final push = dayPatterns['push']!;
       expect(push.indexOf('fly'), lessThan(push.lastIndexOf('hpush')));
       for (final c in ['bruiser', 'paladin', 'cablemancer']) {
-        final day = starterCycle(c, 4, fits: fitsClass(c))[0];
+        final day = starterCycle(c, 4)[0];
         expect(day.exercises!.where((id) => pat(id) == 'hpush').length, 1, reason: c);
       }
     });
@@ -204,18 +192,17 @@ void main() {
   });
 
   test('dayKindOf', () {
-    final fits = fitsClass('paladin');
     List<CatalogExercise> of(List<String> ids) => [for (final id in ids) exerciseCatalog.byId[id]!];
     for (final k in ['push', 'pull', 'legs', 'upper']) {
-      expect(dayKindOf(of(buildDay(k, difficulty: 5, fits: fits))), k, reason: k);
+      expect(dayKindOf(of(buildDay(k, difficulty: 5))), k, reason: k);
     }
     // No legs with push and pull is upper, before the 60% rule.
-    expect(dayKindOf(of(buildDay('upper', difficulty: 3, fits: fits))), 'upper');
-    expect(dayKindOf(of(buildDay('full', difficulty: 5, fits: fits))), 'full');
+    expect(dayKindOf(of(buildDay('upper', difficulty: 3))), 'upper');
+    expect(dayKindOf(of(buildDay('full', difficulty: 5))), 'full');
     expect(dayKindOf(const []), 'full');
     // Core does not count: one push and a crunch is a push day.
-    final push = buildDay('push', difficulty: 0, fits: fits).first;
-    final flex = buildFromPatterns(['flex'], size: 1, difficulty: 0, fits: fits).first;
+    final push = buildDay('push', difficulty: 0).first;
+    final flex = buildFromPatterns(['flex'], size: 1, difficulty: 0).first;
     expect(dayKindOf(of([push, flex])), 'push');
   });
 
@@ -271,7 +258,7 @@ void main() {
 
   test('a plan day card: days have no moves from the kind; ids resolve, unknown ones go', () async {
     final (s, _) = await store('bruiser', 'sweat');
-    final upper = buildDay('upper', difficulty: s.difficulty, fits: s.fitsMyGear);
+    final upper = buildDay('upper', difficulty: s.difficulty);
     s.setPlan(Plan([
       PlanDay(id: 'd1', kind: 'upper', exercises: upper),
       const PlanDay(id: 'd2', kind: 'legs', exercises: ['no_such_exercise']),
@@ -295,7 +282,7 @@ void main() {
 
   test('an empty day counts for NEXT UP and the quest options (D426)', () async {
     final (s, _) = await store();
-    final push = buildDay('push', difficulty: s.difficulty, fits: s.fitsMyGear);
+    final push = buildDay('push', difficulty: s.difficulty);
     s.setPlan(Plan([const PlanDay(id: 'd1'), PlanDay(id: 'd2', kind: 'push', exercises: push), const PlanDay(id: 'd3', exercises: [])]));
     expect(s.nextPlanDay?.id, 'd1');
     expect([for (final d in s.questOptions) d.id], ['d1', 'd2', 'd3']);
@@ -335,7 +322,7 @@ void main() {
     s.setPlan(Plan(starterCycle('paladin', 4)));
     final d1 = s.plan!.days.first.id;
     s.openCard(d1);
-    final extra = buildFromPatterns(['carry'], size: 1, difficulty: 4, fits: s.fitsMyGear, avoid: s.todayIds.toSet()).first;
+    final extra = buildFromPatterns(['carry'], size: 1, difficulty: 4, avoid: s.todayIds.toSet()).first;
     s.addToToday(extra);
     logSet(s, s.todayIds.first);
     expect(s.plan!.dayById(d1)!.exercises, s.todayIds);
@@ -364,7 +351,7 @@ void main() {
     expect(s.sideQuest.map(pat), corePatterns.take(4));
     // Train hpush and vpush: they go last, oldest of them first.
     for (final p in ['vpush', 'hpush']) {
-      final id = buildFromPatterns([p], size: 1, difficulty: 2, fits: s.fitsMyGear).first;
+      final id = buildFromPatterns([p], size: 1, difficulty: 2).first;
       logSet(s, id);
       nextDay();
     }
@@ -427,7 +414,7 @@ void main() {
 
   test('questTemplate pads a day with unknown ids back to its saved count', () async {
     final (s, _) = await store();
-    final full = buildDay('push', difficulty: 4, fits: s.fitsMyGear);
+    final full = buildDay('push', difficulty: 4);
     expect(full.length, 6);
     s.setPlan(Plan([PlanDay(id: 'd1', kind: 'push', exercises: [...full.take(4), 'no_such_1', 'no_such_2'])]));
     final got = s.questTemplate(s.plan!.days.single);
@@ -478,8 +465,7 @@ void main() {
   });
 
   group('round 6 coach picks (Q7, Q9)', () {
-    final lit = const MyGear(added: {'dumbbell'}).lit('scrapper');
-    bool fits(CatalogExercise e) => fitsGear(e, lit);
+    // A small gym: bodyweight, rings and dumbbells.
     String keyOf(String id) => exerciseCatalog.groupOf(exerciseCatalog.resolveId(id))!.key;
 
     test('Q7: the Squeeze bench variants are chest, and the CHEST card opens on Dumbbell Bench Press', () {
@@ -490,11 +476,11 @@ void main() {
         expect(v.muscle, 'chest', reason: v.id);
         expect(v.score, 3, reason: v.id);
       }
-      expect(rackDefault(bench, lit).id, 'Dumbbell_Bench_Press');
+      expect(rackDefault(onlyTools({'bodyweight', 'rings', 'dumbbell'}).byKey['move:bench press']!).id, 'Dumbbell_Bench_Press');
     });
 
     test('Q9: Warm-up has no Scapular Pull-Up; day 1 has Push-Up and day 2 has a Pull-Up card move', () {
-      final plan = starterCycle('scrapper', 1, fits: fits);
+      final plan = starterCycle('scrapper', 1, catalog: onlyTools({'bodyweight', 'rings', 'dumbbell'}));
       for (final d in plan) {
         expect(d.exercises!.where((a) => a.contains('Scapular')), isEmpty, reason: d.id);
       }

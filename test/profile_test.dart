@@ -15,6 +15,8 @@ import 'package:gym_app/game/model.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
+import 'fixtures/cards.dart';
+import 'package:gym_app/game/chalk.dart';
 
 const _profile = Profile(character: Character(), classId: 'paladin', difficultyId: 'sweat', areaId: 'gainsgard');
 
@@ -46,7 +48,7 @@ void main() {
     SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => now);
     if (past) {
-      store.addSet(store.variantFor(store.chalkCards(const {}).first).id);
+      store.addSet(rackDefault(allCards().first).id);
       store.finishWorkout();
       now = DateTime(2026, 11, 21, 10);
     }

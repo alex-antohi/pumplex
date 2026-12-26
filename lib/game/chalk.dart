@@ -109,8 +109,8 @@ const chalkToolOfMod = {
 };
 
 /// A towel is a second tool on top of Bodyweight (Towel Row, Towel Hang).
-/// Since D90 step 2 it is a word only, not a gear-rack slot
-/// ([chalkRackTools]): CHALK and FORGE still know it.
+/// Since D90 step 2 it is a word only, not a tool of a card: CHALK and FORGE
+/// still know it.
 final chalkTowel = RegExp(r'\btowel', caseSensitive: false);
 
 /// Every word tile, row by row, in the order the sheet shows them.
@@ -169,78 +169,6 @@ const chalkWords = <ChalkWord>[
 
 ChalkWord? chalkWordByKey(String key) => chalkWords.where((w) => w.key == key).firstOrNull;
 
-/// The gear rack (D87, D90 step 2): one slot per tool, 11 slots. The towel
-/// is a TOOL word but not a slot.
-final chalkRackTools = [for (final w in chalkWords) if (w.row == 'tool' && w.id != 'towel') w];
-
-/// The gear each class lights (D50, the lit rule of D89; D90 step 2), as
-/// TOOL word ids, the class's tools first. Bodyweight is lit for every class.
-/// Trap Bar and Landmine lifts are barbell lifts, so they are Plate Paladin
-/// gear. The lifter's own adds and removes change it ([MyGear]).
-const classGear = <String, List<String>>{
-  'scrapper': ['bodyweight', 'rings'],
-  'bruiser': ['dumbbell', 'kettlebell', 'bands', 'ball', 'bodyweight'],
-  'paladin': ['barbell', 'ezbar', 'dumbbell', 'kettlebell', 'bodyweight'],
-  'cablemancer': ['machine', 'cable', 'smith', 'bodyweight'],
-};
-
-/// The first 5 move words of OR SAY THE MOVE per class (D89), then "+n".
-const classMoves = <String, List<String>>{
-  'scrapper': ['pushup', 'pullup', 'dip', 'squat', 'lunge'],
-  'bruiser': ['press', 'curl', 'row', 'lunge', 'raise'],
-  'paladin': ['bench', 'squat', 'deadlift', 'row', 'press'],
-  'cablemancer': ['pulldown', 'row', 'pushdown', 'fly', 'crunch'],
-};
-
-/// "My gear" (D89): the lifter's own changes to the class gear, as TOOL
-/// word ids. Saved in the store and in the backup; an old save has none.
-class MyGear {
-  const MyGear({this.added = const {}, this.removed = const {}});
-
-  static const none = MyGear();
-
-  /// Tools the lifter lit on top of the class gear, and class tools they put out.
-  final Set<String> added, removed;
-
-  /// The lit rule (D89): the class gear (D50, Bodyweight always), plus the
-  /// lifter's adds, minus their removes. The class's tools first, then the
-  /// adds in rack order.
-  List<String> lit(String classId) => [
-        for (final t in {...?classGear[classId], 'bodyweight'}) if (!removed.contains(t)) t,
-        for (final w in chalkRackTools)
-          if (added.contains(w.id) && !(classGear[classId]?.contains(w.id) ?? false) && w.id != 'bodyweight') w.id,
-      ];
-
-  /// A long-press on [tool] in the rack: a lit tool goes out, a dim one is lit.
-  MyGear toggle(String classId, String tool) {
-    final own = {...?classGear[classId], 'bodyweight'}.contains(tool);
-    final on = lit(classId).contains(tool);
-    return MyGear(
-      added: own || on ? ({...added}..remove(tool)) : {...added, tool},
-      removed: own && on ? {...removed, tool} : ({...removed}..remove(tool)),
-    );
-  }
-
-  Map<String, Object?> toJson() => {'added': added.toList(), 'removed': removed.toList()};
-
-  /// Tolerant: anything broken is no change.
-  factory MyGear.fromJson(Object? j) {
-    Set<String> ids(Object? v) => {if (v is List) for (final t in v) if (t is String) t};
-    return j is Map ? MyGear(added: ids(j['added']), removed: ids(j['removed'])) : none;
-  }
-}
-
-/// The rack order (D201): the class tools first (D89: the class gear and
-/// Bodyweight), then the other tools in rack order. It depends on the class
-/// only, never on the lit state, so a tap on a tool does not move the tools.
-List<ChalkWord> rackOrder(String classId) {
-  final own = {...?classGear[classId], 'bodyweight'}.toList(); // a set: no tool twice
-  return [
-    for (final id in own) ...chalkRackTools.where((w) => w.id == id),
-    for (final w in chalkRackTools) if (!own.contains(w.id)) w,
-  ];
-}
-
 /// The TOOL word id of exercise [e] (not the towel, a second tool), or null.
 String? chalkToolOf(CatalogExercise e) {
   // No equipment in the database (null, or empty) is Bodyweight.
@@ -251,13 +179,12 @@ String? chalkToolOf(CatalogExercise e) {
 }
 
 /// The rack default of card [g] (R1 of the variation fixes): the normal
-/// variant of the card's first ranked tool that is [lit], else of its first
-/// ranked tool, else its first real variant. Made-up variants never.
-CatalogExercise rackDefault(ExerciseGroup g, List<String> lit) {
+/// variant of the card's first ranked tool, else its first real variant.
+/// Made-up variants never.
+CatalogExercise rackDefault(ExerciseGroup g) {
   final normals = [for (final v in g.variants) if (v.normal && !v.made) v]
     ..sort((a, b) => (a.toolRank ?? 0) - (b.toolRank ?? 0));
-  return normals.where((v) => lit.contains(chalkToolOf(v))).firstOrNull ??
-      normals.firstOrNull ??
+  return normals.firstOrNull ??
       g.variants.where((v) => !v.made).firstOrNull ??
       g.variants.first;
 }
@@ -288,13 +215,10 @@ CatalogExercise toolVariation(ExerciseGroup card, String? tool, Set<String> line
   final fit = [for (final e in _fitting(card, line, index)) if (!e.made && chalkToolOf(e) == tool) e];
   if (fit.isEmpty) {
     final any = _fitting(card, line, index).toList();
-    return rackDefault(any.isEmpty ? card : card.only(any), const []);
+    return rackDefault(any.isEmpty ? card : card.only(any));
   }
   return fit.where((e) => e.normal).firstOrNull ?? fit.first;
 }
-
-/// Variation [e] fits the [lit] gear (D89): the class mark, no XP effect.
-bool fitsGear(CatalogExercise e, List<String> lit) => lit.contains(chalkToolOf(e));
 
 /// The cards whose move the lifter's art matches (D225, D227): standing, both arms together, with that gear
 /// (not seated, incline, preacher, alternating, one-arm, cable, band, machine or kettlebell cards).
@@ -438,44 +362,24 @@ class ChalkIndex {
   /// The cards with an exercise that has every word of [line], each with ALL
   /// its variations (the filter points to the exercise; the lifter picks the
   /// variation). Inside a card: the rack default first when it matches, else
-  /// the matching normal variant of the first ranked lit tool (R1 of the
-  /// variation fixes), then the variations that match and use lit gear,
-  /// then the matching ones, then the rest, each part in card order.
-  /// With [lit] gear (D89): the cards whose matching variations use it first,
-  /// by gear (the first lit tool they use, in [lit] order; no divider), then
-  /// the rest. Then the most common first (D67), then by name.
-  List<ExerciseGroup> search(Iterable<String> line, {List<String> lit = const []}) {
-    int gear(CatalogExercise e) {
-      final i = lit.indexOf(chalkToolOf(e) ?? '');
-      return i < 0 ? lit.length : i;
-    }
-
-    final out = <(ExerciseGroup, int)>[];
+  /// the matching normal variant of the first ranked tool (R1 of the
+  /// variation fixes), then the other matching ones, then the rest, each part
+  /// in card order. The cards: the most common first (D67), then by name.
+  List<ExerciseGroup> search(Iterable<String> line) {
+    final out = <ExerciseGroup>[];
     for (final g in catalog.groups) {
       final keep = [for (final e in g.variants) if (_has(e, line)) e];
       if (keep.isEmpty) continue;
-      final mine = [for (final e in keep) if (gear(e) < lit.length) e];
-      final home = rackDefault(g, lit);
+      final home = rackDefault(g);
       final normals = [for (final e in keep) if (e.normal) e]..sort((a, b) => (a.toolRank ?? 0) - (b.toolRank ?? 0));
-      final head = keep.contains(home)
-          ? home
-          : normals.where((e) => gear(e) < lit.length).firstOrNull ?? (mine.isEmpty ? normals.firstOrNull : null);
-      out.add((
-        g.only([
-          ?head,
-          for (final e in mine) if (e != head) e,
-          for (final e in keep) if (gear(e) == lit.length && e != head) e,
-          for (final e in g.variants) if (!keep.contains(e)) e,
-        ]),
-        mine.isEmpty ? lit.length : mine.map(gear).reduce((a, b) => a < b ? a : b),
-      ));
+      final head = keep.contains(home) ? home : normals.firstOrNull;
+      out.add(g.only([
+        ?head,
+        for (final e in keep) if (e != head) e,
+        for (final e in g.variants) if (!keep.contains(e)) e,
+      ]));
     }
-    out.sort((a, b) {
-      if (a.$2 != b.$2) return a.$2 - b.$2;
-      final (x, y) = (a.$1, b.$1);
-      return x.rank != y.rank ? x.rank - y.rank : x.name.compareTo(y.name);
-    });
-    return [for (final (g, _) in out) g];
+    return out..sort((a, b) => a.rank != b.rank ? a.rank - b.rank : a.name.compareTo(b.name));
   }
 
   /// The CHALK results list: one row per exercise that has every word of
@@ -483,8 +387,8 @@ class ChalkIndex {
   /// (PUSH + FLY: Cable Fly, Dumbbell Fly, ...): the list never hides a
   /// match behind the card's first exercise. Each row keeps its card, with
   /// the matching exercises only, as the carousel shows it.
-  List<ChalkResult> results(Iterable<String> line, {List<String> lit = const []}) => [
-        for (final g in search(line, lit: lit))
+  List<ChalkResult> results(Iterable<String> line) => [
+        for (final g in search(line))
           for (final e in g.variants) ChalkResult(g, e),
       ];
 

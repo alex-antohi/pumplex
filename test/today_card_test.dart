@@ -18,6 +18,7 @@ import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
+import 'fixtures/cards.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -62,7 +63,7 @@ void main() {
   }
 
   List<String> cardIds(LogStore store, int n, [int skip = 0]) =>
-      [for (final g in store.chalkCards(const {}).skip(skip).take(n)) g.variants.first.id];
+      [for (final g in allCards().skip(skip).take(n)) g.variants.first.id];
 
   test('lastDaySets: with no day of this variation, the last day of another variation of the move', () async {
     final card = exerciseCatalog.groups.firstWhere((g) => g.variants.length > 1);

@@ -14,6 +14,8 @@ import 'flows/support.dart' show inSection, deleteSet;
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
+import 'fixtures/cards.dart';
+import 'package:gym_app/game/chalk.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -29,7 +31,7 @@ Future<(LogStore, String)> _open(WidgetTester t, {double width = 392, bool still
   SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
   final prefs = await SharedPreferences.getInstance();
   final store = LogStore(prefs, clock: () => DateTime(2026, 11, 21, 10));
-  final ids = store.chalkCards(const {}).take(3).map((g) => store.variantFor(g).id).toList();
+  final ids = allCards().take(3).map((g) => rackDefault(g).id).toList();
   if (ids.isNotEmpty) startWorkout(store, ids);
   for (var i = 0; i < 3; i++) {
     logSet(store, ids.first); // the level-ups (and their intro cards) happen here

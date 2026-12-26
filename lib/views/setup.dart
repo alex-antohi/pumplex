@@ -268,10 +268,10 @@ Rect? _spriteGlobal(BuildContext context, Rect stage, int height) {
 // ------------------------------------------------------------ first setup
 
 /// The first setup screen, top to bottom: the lifter (swipe it for the class),
-/// the class name and gear, the class dots, the sliders and the
+/// the class name, the class dots, the sliders and the
 /// LET'S GO!!! bar. Heights in dp; the panel is measured
 /// (test/body_card_scale_test.dart) and grows with the text by [_setupSlidersPerText].
-const setupTop = 2.0, setupTextHeight = 72.0, setupDotsHeight = 22.0, _setupBar = 68.0;
+const setupTop = 2.0, setupTextHeight = 48.0, setupDotsHeight = 22.0, _setupBar = 68.0;
 const _setupSliders = 196.0, _setupSlidersPerText = 48.0;
 
 /// The room the sliders take at [textScale].
@@ -398,48 +398,25 @@ class SetupView extends StatelessWidget {
 /// Top of the area card: no title block above it.
 const _setupCardTop = 8.0;
 
-/// The texts of one class in the card: the name and the equipment, big,
-/// with room around them. With large system fonts both get smaller to fit
-/// the card's text room (the flex values are the font sizes).
+/// The class name in the card, big, with room for the class arrows at the two
+/// ends ([ClassSwipe]). With large system fonts it gets smaller to fit.
 class ClassCardText extends StatelessWidget {
-  const ClassCardText({super.key, required this.cls, required this.color, this.center = false});
+  const ClassCardText({super.key, required this.cls, required this.color});
 
   final GameClass cls;
   final Color color;
 
-  /// The texts in the middle (under the lifter on the setup screen) instead of at the left.
-  final bool center;
-
   @override
-  Widget build(BuildContext context) {
-    return Padding(
-      // In the middle, the class arrows sit at the two ends ([ClassSwipe]).
-      padding: center ? const EdgeInsets.fromLTRB(48, 4, 48, 4) : const EdgeInsets.fromLTRB(18, 12, 18, 20),
-      child: Column(
-        crossAxisAlignment: center ? CrossAxisAlignment.center : CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Flexible(flex: 38, child: center ? Center(child: ShadowTitle(cls.name.toUpperCase(), size: 38, shadowColor: color)) : ShadowTitle(cls.name.toUpperCase(), size: 38, shadowColor: color)),
-          const SizedBox(height: 8),
-          Flexible(
-            flex: 20,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: center ? Alignment.center : Alignment.centerLeft,
-              child: Text(cls.equipment.toUpperCase(),
-                  style: display(20, Pal.of(context).accentText(color)).copyWith(letterSpacing: 1.4)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(48, 4, 48, 4),
+        child: Center(child: ShadowTitle(cls.name.toUpperCase(), size: 38, shadowColor: color)),
+      );
 }
 
 /// The class swipe (ticket 06): [area] (the lifter's room: the shell draws the
-/// lifter there, the controls sit on it) over the class name and gear, and one
-/// dot per class under them (lit = the shown class). A sideways swipe on the
-/// area or the texts, or a dot's tap, picks the class; the texts slide in
+/// lifter there, the controls sit on it) over the class name, and one
+/// dot per class under it (lit = the shown class). A sideways swipe on the
+/// area or the name, or a dot's tap, picks the class; the name slides in
 /// (at once with reduced motion). A screen reader gets the class label, the
 /// swipe hint, and the Next class / Previous class actions. No card, no shadow.
 class ClassSwipe extends StatefulWidget {
@@ -511,7 +488,7 @@ class _ClassSwipeState extends State<ClassSwipe> with SwipeCarousel<ClassSwipe> 
                 width: double.infinity,
                 child: Stack(
                   children: [
-                    Positioned.fill(child: slide(cls.id, ClassCardText(cls: cls, color: color, center: true))),
+                    Positioned.fill(child: slide(cls.id, ClassCardText(cls: cls, color: color))),
                     Align(alignment: Alignment.centerLeft, child: _arrow(-1)),
                     Align(alignment: Alignment.centerRight, child: _arrow(1)),
                   ],

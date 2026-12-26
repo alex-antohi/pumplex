@@ -22,6 +22,8 @@ import 'package:gym_app/views/setup.dart';
 import 'package:gym_app/views/sprite.dart';
 import 'fixtures/started.dart';
 import 'level_door.dart';
+import 'fixtures/cards.dart';
+import 'package:gym_app/game/chalk.dart';
 
 Profile _profile(Character c) => Profile(character: c, classId: 'paladin', difficultyId: 'sweat', areaId: 'gainsgard');
 
@@ -72,7 +74,7 @@ Future<void> _openSetup(WidgetTester t) async {
 /// The lifter editor on its BODY tab (the level bar opens it).
 Future<void> _openEdit(WidgetTester t, Character c) async {
   final store = await _store(c);
-  startWorkout(store, [for (final g in store.chalkCards(const {}).take(3)) store.variantFor(g).id]);
+  startWorkout(store, [for (final g in allCards().take(3)) rackDefault(g).id]);
   await t.pumpWidget(GymApp(store: store));
   await _frames(t);
   await openProfileDoor(t);

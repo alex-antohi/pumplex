@@ -33,9 +33,13 @@ Future<(LogStore, SharedPreferences)> _phone([Map<String, Object> extra = const 
 }
 
 /// A phone with everything the player can make: a past and an open workout,
-/// typed set values, a forged exercise, a plan, gear, a favorite and a pick.
+/// typed set values, a forged exercise, a plan, a favorite, and the two old
+/// values ("my gear" and the picks per card).
 Future<(LogStore, SharedPreferences)> _full() async {
-  final (store, prefs) = await _phone();
+  final (store, prefs) = await _phone({
+    LogStore.myGearKey: jsonEncode({'added': ['kettlebell'], 'removed': <String>[]}),
+    LogStore.pickedVariantsKey: jsonEncode({exerciseCatalog.groupKeyOf(_row): [_row]}),
+  });
   store.setPlan(Plan(const [PlanDay(id: 'd1', kind: 'legs', exercises: [_squat])]));
   final move = store.forge({'move.curl', 'tool.dumbbell'}, 'biceps', 'Mine', toToday: false);
   store.setNextSetLog(_squat, kg: 62.5, reps: 5);
@@ -43,9 +47,7 @@ Future<(LogStore, SharedPreferences)> _full() async {
   store.finishWorkout();
   store.addToToday(move.id);
   store.addSet(move.id);
-  store.toggleGear('kettlebell');
   store.toggleFavorite(_squat);
-  store.pickVariant(_row);
   return (store, prefs);
 }
 

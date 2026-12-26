@@ -42,9 +42,11 @@ class LogStore extends ChangeNotifier {
 
   static const favoritesKey = 'favorites_v1';
 
-  /// "My gear" (D89): the lifter's adds to and removes from the class gear
-  /// ([MyGear]).
+  /// Two old values with no effect (26 Dec 2026): "my gear" (the lifter's
+  /// changes to the class gear) and the exercise picked on each card. The
+  /// phone keeps them as they are, and the backup carries them (D419).
   static const myGearKey = 'my_gear_v1';
+  static const pickedVariantsKey = 'workout_variants_v1';
 
   final SharedPreferences _prefs;
   final DateTime Function() _clock;
@@ -67,7 +69,6 @@ class LogStore extends ChangeNotifier {
   Session? get _open => (_card?.totalSets ?? 0) > 0 ? _card : null;
 
   final Set<String> _favorites = {};
-  MyGear _gear = MyGear.none;
 
   dynamic _json(String key, Object fallback) {
     final raw = _prefs.getString(key);
@@ -122,12 +123,6 @@ class LogStore extends ChangeNotifier {
     _favorites
       ..clear()
       ..addAll([for (final id in _json(favoritesKey, const []) as List) if (id is String) exerciseCatalog.resolveId(id)]);
-    try {
-      _gear = MyGear.fromJson(_json(myGearKey, const {}));
-    } on FormatException {
-      _gear = MyGear.none; // a broken value: the class gear only
-    }
-    _picked.clear();
     _forged
       ..clear()
       ..addAll([
@@ -139,27 +134,6 @@ class LogStore extends ChangeNotifier {
       ..clear()
       ..addAll([for (final j in _uiList(madeKey)) ?MadeVariant.tryParse(j)]);
     _applyMade();
-    try {
-      final raw = _json(pickedVariantsKey, const {});
-      if (raw is Map) {
-        for (final e in raw.entries) {
-          if (e.key is String && e.value is List) {
-            // An old card key goes to the card that took it over (B1); its
-            // picks join the ones already there.
-            final key = exerciseCatalog.resolveKey(e.key as String);
-            _picked[key] = [
-              for (final id in {
-                ...?_picked[key],
-                for (final id in e.value as List) if (id is String) exerciseCatalog.resolveId(id),
-              })
-                id,
-            ].take(_pickedPerCard).toList();
-          }
-        }
-      }
-    } on FormatException {
-      // A broken value is only UI state: start without picks.
-    }
     _loadPlan();
     _syncHighest();
     final area = _prefs.getString(newAreaKey);
@@ -323,69 +297,6 @@ class LogStore extends ChangeNotifier {
     _prefs.setString(favoritesKey, jsonEncode(_favorites.toList()));
     notifyListeners();
   }
-
-  /// The exercises picked on each card, the last one first: group key ->
-  /// ids. Kept on the phone, so the exercise picked is still there after
-  /// leaving the workout or the app. In the backup (D419).
-  static const pickedVariantsKey = 'workout_variants_v1';
-  final Map<String, List<String>> _picked = {};
-
-  /// How many picks a card remembers.
-  static const _pickedPerCard = 8;
-
-  /// The exercise to show for card [g] (one of its exercises that pass the
-  /// filters): the one picked last that passes, else the one used last
-  /// today, else the rack default (R1 of the variation fixes). A favorite
-  /// does not count any more (D190: the star is gone, its data stays).
-  CatalogExercise variantFor(ExerciseGroup g) {
-    final ids = {for (final v in g.variants) v.id};
-    final picked = _picked[g.key]?.where(ids.contains).firstOrNull;
-    if (picked != null) return exerciseCatalog.byId[picked]!;
-    final used = _open?.exercises.lastWhere((e) => ids.contains(e.exerciseId) && e.sets > 0,
-        orElse: () => const SessionExercise(exerciseId: ''));
-    if (used != null && used.exerciseId.isNotEmpty) return exerciseCatalog.byId[used.exerciseId]!;
-    return rackDefault(g, litTools);
-  }
-
-  /// A modifier chip picked exercise [id] on its card.
-  void pickVariant(String id) {
-    _remember(id);
-    notifyListeners();
-  }
-
-  /// Exercise [id] is the one picked last on its move ([variantFor]).
-  void _remember(String id) {
-    final key = exerciseCatalog.groupKeyOf(id);
-    _picked[key] = [id, ...?_picked[key]?.where((p) => p != id)].take(_pickedPerCard).toList();
-    _prefs.setString(pickedVariantsKey, jsonEncode(_picked));
-  }
-
-  // ------------------------------------------------------- my gear (D89)
-
-  /// The lifter's own changes to the class gear.
-  MyGear get myGear => _gear;
-
-  /// The lit tools (D89): the class gear, Bodyweight, the lifter's adds,
-  /// minus their removes. The class's tools first. A hint, never a filter.
-  List<String> get litTools => _gear.lit(gameClass.id);
-
-  /// Puts [tool] out when it is lit, else lights it. No screen calls it (26 Dec 2026).
-  void toggleGear(String tool) {
-    _gear = _gear.toggle(gameClass.id, tool);
-    _prefs.setString(myGearKey, jsonEncode(_gear.toJson()));
-    notifyListeners();
-  }
-
-  /// Variation [e] fits my gear: the class mark (D89). No XP effect.
-  bool fitsMyGear(CatalogExercise e) => fitsGear(e, litTools);
-
-  /// The CHALK cards for [line]: every card (no lift is hidden), the most
-  /// common first, then by name. The class and my gear have no effect. The
-  /// sheet puts its lead cards first ([SmartOrder]).
-  List<ExerciseGroup> chalkCards(Iterable<String> line) => ChalkIndex.of(exerciseCatalog).search(line);
-
-  /// The first 5 move words of OR SAY THE MOVE (D89): the class's.
-  List<String> get topMoves => classMoves[gameClass.id] ?? const [];
 
   /// The workout card picked last (its exercise id: one card per Today
   /// exercise, D82; an old group key just shows the first card), kept on the phone so it is
@@ -1129,7 +1040,7 @@ class LogStore extends ChangeNotifier {
     final want = d.exercises!.toSet().length;
     if (ids.length < want) {
       ids.addAll(buildFromPatterns(dayPatterns[d.kind ?? 'full'] ?? dayPatterns['full']!,
-          size: want - ids.length, difficulty: difficulty, fits: fitsMyGear, avoid: ids.toSet()));
+          size: want - ids.length, difficulty: difficulty, avoid: ids.toSet()));
     }
     return ids;
   }
@@ -1149,7 +1060,7 @@ class LogStore extends ChangeNotifier {
         final c = (last[a] ?? '').compareTo(last[b] ?? '');
         return c != 0 ? c : order[a]! - order[b]!;
       });
-    return buildFromPatterns(patterns, size: daySize(difficulty), difficulty: difficulty, fits: fitsMyGear);
+    return buildFromPatterns(patterns, size: daySize(difficulty), difficulty: difficulty);
   }
 
   /// The first exercise of the empty first day makes DAY 1: a new plan day of
@@ -1643,14 +1554,29 @@ class LogStore extends ChangeNotifier {
         sessionsKey: _recordsJson(_sessions.values),
         if (_open != null) openSessionKey: _open!.toJson(),
         favoritesKey: _favorites.toList(),
-        myGearKey: _gear.toJson(),
+        myGearKey: {for (final k in const ['added', 'removed']) k: _oldLists(myGearKey)[k] ?? const <String>[]},
         // The forged moves (D78) and the made-up variants (R3): sessions
         // point to them by id.
         forgedKey: [for (final f in _forged) f.toJson()],
         madeKey: [for (final m in _made) m.toJson()],
         if (_plan != null) planKey: _plan!.toJson(),
-        pickedVariantsKey: _picked,
+        pickedVariantsKey: _oldLists(pickedVariantsKey),
       });
+
+  /// An old value with no effect, for the backup: its lists of texts. A broken
+  /// part is left out, so that the file still loads; the phone keeps its value.
+  Map<String, List<String>> _oldLists(String key) {
+    try {
+      final v = _json(key, const {});
+      return {
+        if (v is Map)
+          for (final e in v.entries)
+            if (e.value is List) '${e.key}': [for (final t in e.value as List) if (t is String && t.isNotEmpty) t],
+      };
+    } on FormatException {
+      return const {};
+    }
+  }
 
   /// What a load replaces: the backup's keys, and the phone's picks that
   /// belong to the data that goes.

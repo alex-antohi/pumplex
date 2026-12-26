@@ -26,10 +26,8 @@ import 'package:gym_app/game/model.dart';
 import 'package:gym_app/game/rules.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
+import 'fixtures/cards.dart';
 
-/// The cards of the class and mode, in the Suggested order: the cards the
-/// carousel keeps (D82). The old filter list (store.cards) is gone.
-List<ExerciseGroup> _cards(LogStore s) => s.chalkCards(const {}); // every card, the most common first
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -63,12 +61,12 @@ void main() {
   ExerciseGroup bench() => exerciseCatalog.byKey['move:bench press']!;
 
   /// The first exercises of the cards that are not Bench Press.
-  List<String> others(LogStore store) => [for (final g in _cards(store)) if (g.key != bench().key) _first(g)];
+  List<String> others(LogStore store) => [for (final g in allCards()) if (g.key != bench().key) _first(g)];
 
   test('the first set adds that exercise; a CHALK row only selects; one exercise once; kept on the phone', () async {
     final (store, prefs) = await newStore();
     expect(store.todayIds, isEmpty);
-    final a = _first(_cards(store)[3]), b = _first(_cards(store)[7]);
+    final a = _first(allCards()[3]), b = _first(allCards()[7]);
     logSet(store, a);
     logSet(store, a);
     expect(store.todayIds, [a]);
@@ -140,8 +138,8 @@ void main() {
   test('the carousel (D82): only the Today exercises, with all their card\'s exercises; no catalog, filters or search after them', () async {
     final (store, _) = await newStore();
     expect(store.carousel, isEmpty);
-    final cards = _cards(store).map((g) => g.key).toList();
-    final a = _first(_cards(store)[5]), b = _first(_cards(store)[2]);
+    final cards = allCards().map((g) => g.key).toList();
+    final a = _first(allCards()[5]), b = _first(allCards()[2]);
     addCard(store, a);
     addCard(store, b);
     expect(store.carousel.map((e) => e.card.key), [cards[5], cards[2]]);
@@ -262,7 +260,7 @@ void main() {
     final same = rows.where((r) => r.card.key == card.key).toList();
     expect(same.length, greaterThan(1));
     // The card has no chips: the card button adds the usual tool's variation.
-    final pick = rackDefault(card, const []).id;
+    final pick = rackDefault(card).id;
     final add = find.byKey(ValueKey('chalk-add-${card.key}'));
     expect(find.byKey(ValueKey('chalk-result-add-$pick')), findsOneWidget);
     await t.ensureVisible(add);
@@ -292,7 +290,7 @@ void main() {
     await _frames(t, 10);
     final cards = ChalkIndex.of(exerciseCatalog).search(store.chalk);
     final g = cards.firstWhere((c) => c.variants.length > 1);
-    final id = rackDefault(g, const []).id;
+    final id = rackDefault(g).id;
     expect(find.byKey(ValueKey('chalk-result-add-$id')), findsOneWidget);
     expect(store.todayIds, isEmpty);
     expect(find.byKey(ValueKey('chalk-result-today-$id')), findsNothing);
@@ -314,7 +312,7 @@ void main() {
     t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
     addTearDown(t.view.reset);
     final (store, prefs) = await newStore();
-    final a = _first(_cards(store)[0]), b = _first(_cards(store)[4]);
+    final a = _first(allCards()[0]), b = _first(allCards()[4]);
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
     // NO PLAN, ADD EXERCISE: CHALK; two moves are added there (the CHALK
@@ -369,12 +367,12 @@ void main() {
   }
 
   testWidgets('an empty Today (D82): no catalog card, OPEN CHALK opens CHALK; no tag row', (t) async {
-    final store = await openApp(t);
+    await openApp(t);
     // No plan, no workouts: the empty one-off card (D375).
     expect(find.byKey(const ValueKey('today-empty-card')), findsOneWidget);
     expect(find.byKey(const ValueKey('today-build-plan')), findsNothing);
     expect(find.byKey(const ValueKey('today-open-chalk')), findsOneWidget);
-    expect(kPrefix('section-'), findsNothing, reason: 'no exercise of the catalog ${_cards(store).first.key}');
+    expect(kPrefix('section-'), findsNothing, reason: 'no exercise of the catalog ${allCards().first.key}');
     expect(find.byKey(const ValueKey('world-object')), findsNothing); // nothing to add a set to
     // No floor band: the panel takes all the room under the world, like a
     // full card (at least the 240 px the layout keeps for it).
@@ -391,8 +389,8 @@ void main() {
   testWidgets('the list ends with + ADD EXERCISE, after the exercises; its button opens CHALK', (t) async {
     late String a, b;
     final store = await openApp(t, (s) {
-      a = _first(_cards(s)[0]);
-      b = _first(_cards(s)[1]);
+      a = _first(allCards()[0]);
+      b = _first(allCards()[1]);
       addCard(s, a);
       addCard(s, b);
       s.addToToday(a);
@@ -420,7 +418,7 @@ void main() {
   testWidgets('Today shows only its exercises: the list, then + ADD EXERCISE, no catalog after them', (t) async {
     late List<String> ids;
     final store = await openApp(t, (s) {
-      ids = [_first(_cards(s)[3]), _first(_cards(s)[8])];
+      ids = [_first(allCards()[3]), _first(allCards()[8])];
       for (final id in ids) {
         addCard(s, id);
       }
@@ -461,8 +459,8 @@ void main() {
   testWidgets('remove (D479): no sets, straight out; with sets, a dialog first (KEEP keeps all, REMOVE takes the sets and XP)', (t) async {
     late String a, b;
     final store = await openApp(t, (s) {
-      a = _first(_cards(s)[0]);
-      b = _first(_cards(s)[1]);
+      a = _first(allCards()[0]);
+      b = _first(allCards()[1]);
       addCard(s, a);
       addCard(s, b);
       s.addToToday(b);

@@ -5,7 +5,7 @@ type: concept
 created: 2026-12-16
 updated: 2026-12-26
 tags: [exercises, data]
-sources: [report-variation-fixes, rows-setup-sheets-lessons, launch-cut-lessons, tool-on-card-02-lessons, tool-on-card-03-lessons, tool-on-card-04-lessons]
+sources: [report-variation-fixes, rows-setup-sheets-lessons, launch-cut-lessons, tool-on-card-02-lessons, tool-on-card-03-lessons, tool-on-card-04-lessons, tool-on-card-05-lessons]
 ---
 
 # Exercise variations
@@ -16,7 +16,7 @@ How exercise cards, tools and variants work after the variation fixes (3 Dec 202
 
 - A card is a move (144 cards). A tool is a way to do it (barbell, dumbbell, cable, bodyweight). A variant is a row in assets/exercises/exercises.json (533 rows).
 - Each card has a tool order. Each tool has one normal variant.
-- rackDefault in lib/game/chalk.dart picks the normal variant of the first ranked tool that the class has lit, else the first tool.
+- rackDefault in lib/game/chalk.dart picks the normal variant of the first ranked tool. No class changes it ([[tool-on-card-05-lessons]]).
 - CHALK opens on the rack default. New plan days and quest days use it too, unless it is HARD for the mode.
 
 ## Rules to keep

@@ -3,7 +3,7 @@
 // A plan is a cycle of up to 7 days (push, pull, legs and so on). Each
 // day has a kind: an ordered list of movement patterns ([dayPatterns]).
 // [buildFromPatterns] fills a list of moves: for each pattern, the most
-// common move (lowest rank) that fits the gear, one variant per move.
+// common move (lowest rank), one variant per move, with its usual tool.
 // The app builds no plan: the lifter makes every day (owner, 26 Dec 2026).
 // The store (lib/store.dart) keeps the plan (`plan_v1`) and the day each
 // workout started from. Pure code: no store,
@@ -16,7 +16,7 @@ const dayKinds = ['full', 'fullA', 'fullB', 'push', 'pull', 'legs', 'upper', 'lo
 
 /// The pattern priority list of each day kind. A pattern that comes twice
 /// gives a second move of that pattern. The last patterns are fallbacks:
-/// they fill the day when the gear has no move for an earlier one.
+/// they fill the day when an earlier one has no move.
 const dayPatterns = <String, List<String>>{
   'full': [
     'squat', 'hpush', 'hpull', 'hinge', 'vpush', 'vpull', 'single', 'antiext', //
@@ -72,15 +72,15 @@ List<ExerciseGroup> _pool(ExerciseCatalog cat) {
 }
 
 /// The variant of move [g] to put in a day (like the starter Today, D98):
-/// the rack default (the normal of the first ranked tool that fits the
-/// gear, as CHALK shows it; docs/variation-fixes-plan.md R1) when it is not
-/// HARD for the mode; else one that fits the gear, with the lowest score,
-/// not HARD when one exists. Null when no variant fits.
-CatalogExercise? dayVariant(ExerciseGroup g, {required int difficulty, required bool Function(CatalogExercise) fits}) {
+/// the rack default (the normal of the usual tool;
+/// docs/variation-fixes-plan.md R1) when it is not HARD for the mode; else
+/// the variant with the lowest score, not HARD when one exists. Null when the
+/// move has no variant for a day.
+CatalogExercise? dayVariant(ExerciseGroup g, {required int difficulty}) {
   final fit = [
     for (final v in g.variants)
       // The ab wheel is a tool of its own, not bodyweight: the builder skips it (P6).
-      if (!v.made && !v.id.startsWith('custom_') && v.mods['type'] != 'Ab Wheel' && fits(v)) v,
+      if (!v.made && !v.id.startsWith('custom_') && v.mods['type'] != 'Ab Wheel') v,
   ];
   if (fit.isEmpty) return null;
   final normals = [for (final v in fit) if (v.normal) v]..sort((a, b) => (a.toolRank ?? 0) - (b.toolRank ?? 0));
@@ -100,12 +100,11 @@ CatalogExercise? dayVariant(ExerciseGroup g, {required int difficulty, required 
 /// that is not HARD does not beat it); else null (the slot is left out). [pattern]
 /// null: any pattern. Returns the variant and its move.
 (CatalogExercise, ExerciseGroup)? _pick(List<ExerciseGroup> pool, String? pattern, Set<String> used,
-    {required int difficulty,
-    required bool Function(CatalogExercise) fits}) {
+    {required int difficulty}) {
   (CatalogExercise, ExerciseGroup)? soft;
   for (final g in pool) {
     if ((pattern != null && g.pattern != pattern) || used.contains(g.key)) continue;
-    final v = dayVariant(g, difficulty: difficulty, fits: fits);
+    final v = dayVariant(g, difficulty: difficulty);
     if (v == null) continue;
     if (!isHardFor(v, difficulty)) return (v, g);
     // A common move one step HARD beats a niche move (rank > 60) that is not HARD.
@@ -118,15 +117,14 @@ CatalogExercise? dayVariant(ExerciseGroup g, {required int difficulty, required 
 const _coreSet = {'flex', 'antiext', 'rotation'};
 
 /// A day from a pattern list: for each pattern in order, the most common
-/// move of that pattern not used yet that fits the gear ([_pick]: not HARD,
-/// else one step HARD, else the slot is left out), at most [size] moves.
+/// move of that pattern not used yet ([_pick]: not HARD, else one step HARD,
+/// else the slot is left out), at most [size] moves.
 /// When the list ends short, it runs again (a second move of a pattern)
 /// while that still adds moves. [avoid] holds exercise ids or move keys
 /// that must not be picked. Never two variants of one move.
 List<String> buildFromPatterns(List<String> patterns,
     {required int size,
     required int difficulty,
-    required bool Function(CatalogExercise) fits,
     Set<String> avoid = const {},
     ExerciseCatalog? catalog}) {
   final cat = catalog ?? exerciseCatalog;
@@ -139,16 +137,16 @@ List<String> buildFromPatterns(List<String> patterns,
     added = false;
     for (final p in patterns) {
       if (out.length >= size) break;
-      var m = _pick(pool, p, used, difficulty: difficulty, fits: fits);
+      var m = _pick(pool, p, used, difficulty: difficulty);
       // P5: flex and antiext are one core slot: a HARD pick gives way to a
       // not HARD move of the other pattern.
       if (m != null && isHardFor(m.$1, difficulty) && (p == 'flex' || p == 'antiext')) {
-        final alt = _pick(pool, p == 'flex' ? 'antiext' : 'flex', used, difficulty: difficulty, fits: fits);
+        final alt = _pick(pool, p == 'flex' ? 'antiext' : 'flex', used, difficulty: difficulty);
         if (alt != null && !isHardFor(alt.$1, difficulty)) m = alt;
       }
       // A vertical pull that is missing or a HARD niche drill gives way to a row.
       if (p == 'vpull' && (m == null || (m.$2.rank > 60 && isHardFor(m.$1, difficulty)))) {
-        final alt = _pick(pool, 'hpull', used, difficulty: difficulty, fits: fits);
+        final alt = _pick(pool, 'hpull', used, difficulty: difficulty);
         if (alt != null) m = alt;
       }
       if (m == null) continue;

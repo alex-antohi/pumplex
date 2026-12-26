@@ -23,6 +23,8 @@ import 'fixtures/scene.dart';
 import 'fixtures/started.dart';
 import 'flows/support.dart' show titleAction, deleteSet;
 import 'swipe_log.dart';
+import 'fixtures/cards.dart';
+import 'package:gym_app/game/chalk.dart';
 
 Profile _profile(String areaId) => Profile(
       character: const Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -139,7 +141,7 @@ void main() {
     }
     SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile(areaId).toJson())});
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
-    final ids = store.chalkCards(const {}).take(3).map((g) => store.variantFor(g).id).toList();
+    final ids = allCards().take(3).map((g) => rackDefault(g).id).toList();
     startWorkout(store, ids, {if (sets > 0) ids.first: sets});
     store.addToToday(ids.first);
     await t.pumpWidget(GymApp(store: store));

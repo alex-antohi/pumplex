@@ -60,7 +60,7 @@ void main() {
     final store = LogStore(prefs, clock: () => now);
     store.setPlan(Plan([
       for (final (i, kind) in ['push', 'pull'].indexed)
-        PlanDay(id: 'd${i + 1}', kind: kind, exercises: buildDay(kind, difficulty: store.difficulty, fits: store.fitsMyGear)),
+        PlanDay(id: 'd${i + 1}', kind: kind, exercises: buildDay(kind, difficulty: store.difficulty)),
     ]));
     return store;
   }

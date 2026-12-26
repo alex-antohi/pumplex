@@ -26,10 +26,8 @@ import 'package:gym_app/views/scene.dart';
 import 'package:gym_app/views/palette_atlas.dart';
 import 'package:gym_app/views/sprite.dart';
 import 'level_door.dart';
+import 'fixtures/cards.dart';
 
-/// The cards of the class and mode, in the Suggested order: the cards the
-/// carousel keeps (D82). The old filter list (store.cards) is gone.
-List<ExerciseGroup> _cards(LogStore s) => s.chalkCards(const {}); // every card, the most common first
 
 // Seven days logged by the OLD app: 4 workouts, 3 rest days, and one
 // date with two workouts.
@@ -55,7 +53,6 @@ const _profile = Profile(
   difficultyId: 'sweat', // ×1.4, up to intermediate exercises
   areaId: 'gainsgard',
 );
-const _d = 2; // difficulty index of 'sweat'
 
 // Two Plate Paladin exercises from the list.
 const _squat = 'Barbell_Squat';
@@ -97,7 +94,7 @@ Future<void> _frames(WidgetTester t, [int n = 20]) async {
 Future<(LogStore, SharedPreferences)> _openApp(WidgetTester t, {int today = 3}) async {
   _phone(t);
   final (store, prefs) = await _store(setUp: true);
-  final first = _cards(store).take(today).map((g) => store.variantFor(g).id).toList();
+  final first = allCards().take(today).map((g) => rackDefault(g).id).toList();
   if (first.isNotEmpty) startWorkout(store, first);
   if (first.isNotEmpty) store.addToToday(first.first);
   await t.pumpWidget(GymApp(store: store));
@@ -117,7 +114,7 @@ Future<void> _tapIn(WidgetTester t, String id, String key) async {
 /// not level up, but two more do.
 void _oneSetBeforeLevelUp(LogStore store, String id) {
   logSet(store, id); // the first set of the day holds the day bonus
-  final others = _cards(store).skip(1).map((g) => store.variantFor(g).id).toList();
+  final others = allCards().skip(1).map((g) => rackDefault(g).id).toList();
   for (var i = 0; i < 200; i++) {
     final xp = store.totalXp;
     logSet(store, id);
@@ -322,7 +319,6 @@ void main() {
   });
 
   test('fixed data: difficulty numbers, classes, the exercise list', () {
-    expect(gameClasses.map((c) => c.equipment).toSet().length, gameClasses.length);
     final all = exerciseCatalog.all;
     // The common exercises only (D67, D69), with the added bench presses
     // (D57) and bodyweight exercises (D69), and the variation grids (D80).
@@ -475,18 +471,13 @@ void main() {
     expect(exerciseCatalog.byId['Pushups']!.equipment, 'body only');
     expect(exerciseName('Leg_Extensions'), 'Leg Extension');
     expect(exerciseName('Wrist_Roller'), 'Wrist Roller'); // not in the list (D67), still readable
-    // The class lights its gear (D89): every class has lit lifts for every
-    // body part and every core pattern (D69); no lift is hidden.
+    // Every body part and every core pattern has lifts (D69).
     expect(exerciseCatalog.groups.where((g) => g.pattern == null), isEmpty);
-    for (final c in gameClasses) {
-      final lit = MyGear.none.lit(c.id);
-      final mine = [for (final g in exerciseCatalog.groups) if (g.variants.any((e) => fitsGear(e, lit))) g];
-      for (final b in bodyParts) {
-        expect(mine.any((g) => g.variants.any((e) => b.muscles.contains(e.muscle))), isTrue, reason: '${c.id} ${b.id}');
-      }
-      for (final p in corePatterns) {
-        expect(mine.any((g) => g.pattern == p), isTrue, reason: '${c.id} $p');
-      }
+    for (final b in bodyParts) {
+      expect(all.any((e) => b.muscles.contains(e.muscle)), isTrue, reason: b.id);
+    }
+    for (final p in corePatterns) {
+      expect(exerciseCatalog.groups.any((g) => g.pattern == p), isTrue, reason: p);
     }
     // No `unlock` left (D89): the rank orders the cards with no gear.
     expect(File(ExerciseCatalog.asset).readAsStringSync().contains('"unlock"'), isFalse);
@@ -497,9 +488,6 @@ void main() {
     // Every muscle of the list is in exactly one body part (D52).
     for (final m in all.map((e) => e.muscle).toSet()) {
       expect(bodyParts.where((b) => b.muscles.contains(m)).length, 1, reason: m);
-    }
-    for (final c in gameClasses) {
-      expect(classEquipment[c.id], contains('body only'), reason: c.id);
     }
   });
 
@@ -512,8 +500,8 @@ void main() {
   testWidgets('the workout: +1 SET, the area stamp on every 5th set, no CRUSHED (D52)', (t) async {
     _phone(t);
     final (store, _) = await _store(setUp: true); // Gainsgard Keep: SLASHED!
-    final card = _cards(store).first;
-    final first = store.variantFor(card).id;
+    final card = allCards().first;
+    final first = rackDefault(card).id;
     for (var i = 0; i < 3; i++) {
       logSet(store, first); // level-ups happen here, not on screen
     }
@@ -687,62 +675,18 @@ void main() {
 
   // -------------------------------------------------------------- workouts
 
-  test('the class lights your gear (D89): lit rule, my gear; no effect on the order of ADD EXERCISE', () async {
-    final (store, prefs) = await _store(setUp: true);
-    expect((store.gameClass.id, store.difficulty), ('paladin', _d));
-    // The lit rule: the class gear (D50) and Bodyweight; no lift is hidden.
-    expect(store.litTools, ['barbell', 'ezbar', 'dumbbell', 'kettlebell', 'bodyweight']);
-    expect(MyGear.none.lit('scrapper'), ['bodyweight', 'rings']);
-    final cards = _cards(store);
+  test('ADD EXERCISE with no lead cards: the most common first, then by name; a card keeps every variation', () async {
+    final (store, _) = await _store(setUp: true);
+    final cards = allCards();
     expect(cards.length, exerciseCatalog.groups.length);
     expect(cards.map((g) => g.key).toSet().length, cards.length); // one card per move
-    // ADD EXERCISE: the most common first, then by name. No class, no my gear.
     final order = [for (final g in [...exerciseCatalog.groups]..sort((a, b) => a.rank != b.rank ? a.rank - b.rank : a.name.compareTo(b.name))) g.key];
     expect([for (final g in cards) g.key], order);
     expect(cards.first.key, 'move:bench press');
-    // The class mark is per variation.
-    final bench = cards.first;
-    final fits = [for (final e in bench.variants) store.fitsMyGear(e)];
-    expect(fits, contains(true));
-    expect(fits, contains(false));
-    // Today cards keep every chip of the move: none is greyed by class.
-    addCard(store, bench.variants.first.id);
+    addCard(store, cards.first.variants.first.id);
     expect(store.carousel.single.card.variants.length, exerciseCatalog.byKey['move:bench press']!.variants.length);
-    // A long-press adds a tool (it comes after the class tools) or puts one out.
-    store.toggleGear('cable');
-    store.toggleGear('barbell');
-    expect(store.litTools, ['ezbar', 'dumbbell', 'kettlebell', 'bodyweight', 'cable']);
-    // D201: the rack order is fixed: the class tools first, also a class tool put out (barbell).
-    expect(rackOrder(store.gameClass.id).take(5).map((w) => w.id), ['barbell', 'ezbar', 'dumbbell', 'kettlebell', 'bodyweight']);
-    expect(rackOrder(store.gameClass.id).length, chalkRackTools.length);
-    expect(store.fitsMyGear(exerciseCatalog.byId['Barbell_Bench_Press_-_Medium_Grip']!), isFalse);
-    expect([for (final g in _cards(store)) g.key], order, reason: 'my gear does not move a card');
-    // Saved, and in the backup; toggling back undoes it.
-    expect(jsonDecode(prefs.getString(LogStore.myGearKey)!), {'added': ['cable'], 'removed': ['barbell']});
-    final backup = store.backupJson();
-    store.toggleGear('cable');
-    store.toggleGear('barbell');
-    expect([...store.myGear.added, ...store.myGear.removed], isEmpty);
-    await store.importBackup(backup);
-    expect(store.litTools, contains('cable'));
-    expect(store.litTools, isNot(contains('barbell')));
-    // An old backup (version 6) is refused and changes nothing; a file with
-    // no my gear: the class gear only.
-    final file = jsonDecode(backup) as Map<String, dynamic>..remove(LogStore.myGearKey);
-    await expectLater(store.importBackup(jsonEncode({...file, 'version': 6})), throwsFormatException);
-    expect(store.myGear.added, ['cable']);
-    await store.importBackup(jsonEncode(file));
-    expect(store.myGear.added, isEmpty);
-    expect(store.litTools, MyGear.none.lit('paladin'));
-    // The first 5 move words follow the class; BENCH is a move word.
-    expect(store.topMoves, ['bench', 'squat', 'deadlift', 'row', 'press']);
+    // BENCH is a move word.
     expect(ChalkIndex.of(exerciseCatalog).search({'move.bench'}).map((g) => g.key), ['move:bench press']);
-    for (final c in gameClasses) {
-      expect(classMoves[c.id]!.length, 5, reason: c.id);
-      for (final m in classMoves[c.id]!) {
-        expect(chalkWordByKey('move.$m'), isNotNull, reason: m);
-      }
-    }
   });
 
   test('class, difficulty and area can change at any time; a session keeps none of them (D418)', () async {
@@ -754,7 +698,6 @@ void main() {
     expect((store.profile!.classId, store.profile!.areaId), ('cablemancer', 'riptide'));
     expect(store.openSession!.totalSets, 1); // the open workout stays
     expect(store.totalXp, xp);
-    expect(store.litTools.first, 'machine'); // the class gear follows (D89)
     store.finishWorkout();
     final raw = (jsonDecode(prefs.getString(LogStore.sessionsKey)!) as List).single as Map;
     for (final k in ['classId', 'difficultyId', 'areaId']) {
@@ -992,14 +935,13 @@ void main() {
     expect(t.widget<BrutalButton>(find.byType(BrutalButton).last).onTap, isNotNull);
 
     // The class (D46): swipe the lifter to change the class, both ways and
-    // round and round. The name and gear sit under the lifter; no card.
+    // round and round. The name sits under the lifter; no card.
     final classCard = find.byKey(const ValueKey('class-swipe'));
     expect(find.byKey(const ValueKey('class-card')), findsNothing);
     String shown() => t.widgetList<Text>(find.descendant(of: classCard, matching: find.byType(Text)))
         .map((w) => w.data).firstWhere((s) => gameClasses.any((c) => c.name.toUpperCase() == s))!;
     expect(find.byKey(const ValueKey('path-paladin')), findsNothing);
     expect(shown(), 'SCRAPPER');
-    expect(find.text('NO GEAR'), findsOneWidget);
     await t.fling(classCard, const Offset(-300, 0), 1000); // swipe left: next
     await _frames(t, 10);
     expect(shown(), 'BARGAIN BRUISER');
@@ -1015,7 +957,6 @@ void main() {
     await t.tap(find.byKey(const ValueKey('class-dot-paladin')));
     await _frames(t, 10);
     expect(shown(), 'PLATE PALADIN');
-    expect(find.text('LOTS OF FREE WEIGHTS'), findsOneWidget);
     expect(find.text('A barbell, a rack and a wall of plates.'), findsNothing); // no loadout
     expect(find.text('STRONGMAN'), findsNothing); // no tags
     expect(find.byKey(const ValueKey('intro-card')), findsNothing);
@@ -1054,8 +995,8 @@ void main() {
     expect(find.text('TRAIN'), findsNothing);
     expect(find.text('START TRAINING ▶'), findsNothing);
     expect(find.text('I WORKED 💪'), findsNothing);
-    final firstCard = _cards(store).first;
-    final first = store.variantFor(firstCard).id;
+    final firstCard = allCards().first;
+    final first = rackDefault(firstCard).id;
     expect(find.text('NO SETS YET'), findsNothing); // no sets on the card (D74): they show in the world
 
     await swipeLog(t, settle: false);
@@ -1164,13 +1105,13 @@ void main() {
     final (store, _) = await _openApp(t);
     // The Bench Press card joins Today and shows (D79).
     final bench = exerciseCatalog.byKey['move:bench press']!;
-    final was = store.variantFor(bench).id;
+    final was = rackDefault(bench).id;
     addCard(store, was);
     await _frames(t, 8);
     await _tapIn(t, was, 'set-row-0'); // open it
     await _frames(t, 8);
     expect(openExercise(t), was);
-    expect(find.descendant(of: section(was), matching: find.text(store.variantFor(bench).name.toUpperCase())), findsOneWidget); // the title (D75)
+    expect(find.descendant(of: section(was), matching: find.text(rackDefault(bench).name.toUpperCase())), findsOneWidget); // the title (D75)
     expect(find.byKey(const ValueKey('exercise-variant')), findsNothing); // no subtitle (D74)
     // Another variation of the move is its own card beside it (D490).
     expect(find.byKey(const ValueKey('mod-angle-Incline')), findsNothing);
@@ -1194,15 +1135,15 @@ void main() {
     final (store, _) = await _openApp(t);
     await _tapIn(t, store.todayIds[1], 'set-row-0'); // the second one is open
     await _frames(t, 10);
-    final card = _cards(store)[1];
+    final card = allCards()[1];
     expect(find.byKey(const ValueKey('favorite-star')), findsNothing);
     expect(find.byKey(const ValueKey('filter-favorites')), findsNothing);
-    // The data stays, but variantFor ignores it: the rack default.
-    final other = card.variants.firstWhere((v) => v.id != store.variantFor(card).id);
-    final before = store.variantFor(card).id;
+    // The data stays, but the card ignores it: the usual tool.
+    final other = card.variants.firstWhere((v) => v.id != rackDefault(card).id);
+    final before = rackDefault(card).id;
     store.toggleFavorite(other.id);
     expect(store.favorites, {other.id});
-    expect(store.variantFor(card).id, before);
+    expect(rackDefault(card).id, before);
     expect(t.takeException(), isNull);
   });
 
@@ -1218,7 +1159,7 @@ void main() {
     final (store, prefs) = await _openApp(t);
     expect(find.text('PUMPLEX'), findsWidgets); // drawn in layers
     expect(find.textContaining('™'), findsNothing);
-    final second = store.variantFor(_cards(store)[1]).id;
+    final second = rackDefault(allCards()[1]).id;
     await _tapIn(t, second, 'set-row-0');
     await _frames(t, 10);
     expect(prefs.getString(LogStore.pickedCardKey), second); // the exercise (D82)
@@ -1232,7 +1173,7 @@ void main() {
 
   testWidgets('D74: many sets show their number in the world; chips have no numbers; difficulty card', (t) async {
     final (store, _) = await _openApp(t);
-    final first = store.variantFor(_cards(store).first).id;
+    final first = rackDefault(allCards().first).id;
     for (var i = 0; i < 25; i++) {
       logSet(store, first);
     }
@@ -2132,7 +2073,7 @@ void main() {
   test('the import script\'s file (version 7) is refused and changes nothing (D421)', () async {
     final (store, prefs) = await _store(setUp: true);
     store.toggleFavorite(_squat);
-    store.toggleGear('cable');
+    await prefs.setString(LogStore.myGearKey, jsonEncode({'added': ['cable'], 'removed': <String>[]}));
     logSet(store, _squat);
     Map<String, Object?> all() => {for (final k in prefs.getKeys()) k: prefs.get(k)};
     final before = all();

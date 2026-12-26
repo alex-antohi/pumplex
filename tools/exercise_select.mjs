@@ -17,17 +17,17 @@
 //            The app reads saved sets, favorites and Today through them.
 //            Every id of tools/frozen_ids.txt must be an exercise or an alias.
 // There is no `unlock` (D89): no lift is hidden by class or mode. The app
-// puts the lifter's gear first (lib/game/chalk.dart), then the rank; HARD
-// and the XP tier come from the score (D91).
+// orders by the rank; HARD and the XP tier come from the score (D91). The
+// class is only an outfit: it has no gear.
 //
 // COMMON lists the candidate cards in tiers, by judgment of how often the
 // exercise is seen in gyms and training programs (tier 1 = in almost every
 // program); the order in COMMON (and RANK) is the rank. `--slots` shows the
-// pattern slots (D69) per class and mode from the score: the cards a class
-// has with a score up to the mode.
+// pattern slots (D69) per mode from the score: the cards
+// with a score up to the mode.
 // The list keeps every candidate card of COMMON. A
 // kept move keeps its variations, but not the ones in OBSCURE and not the
-// ones no class can see (equipment `other` or `foam roll`, D50). Exercises with
+// ones outside KEEP (for example equipment `other` or `foam roll`, D50). Exercises with
 // `custom: true` (D57, D69) must be kept. Ids do not change (saved sets
 // point to them).
 import fs from 'node:fs';
@@ -181,14 +181,14 @@ const OBSCURE = new Set([
 
 const LEVELS = ['beginner', 'intermediate', 'expert'];
 
-// The class gear (D50), for the reports: the same equipment as classEquipment in lib/game/exercises.dart.
-const CLASSES = {
-  scrapper: [['body only', 'rings'], ['strength', 'plyometrics', 'cardio']],
-  bruiser: [['body only', 'dumbbell', 'kettlebells', 'bands', 'ball'], ['strength', 'plyometrics', 'cardio']],
-  paladin: [['body only', 'barbell', 'e-z curl bar', 'dumbbell', 'kettlebells'], ['strength', 'powerlifting']],
-  cablemancer: [['body only', 'machine', 'cable'], ['strength', 'cardio']],
-};
-const inClass = (c, e) => CLASSES[c][0].includes(e.equipment ?? 'body only') && CLASSES[c][1].includes(e.category);
+// The equipment and categories that the app list keeps (D50).
+const KEEP = [
+  [['body only', 'dumbbell', 'kettlebells'], ['strength', 'plyometrics', 'cardio', 'powerlifting']],
+  [['rings', 'bands', 'ball'], ['strength', 'plyometrics', 'cardio']],
+  [['barbell', 'e-z curl bar'], ['strength', 'powerlifting']],
+  [['machine', 'cable'], ['strength', 'cardio']],
+];
+const keeps = (e) => KEEP.some(([gear, cats]) => gear.includes(e.equipment ?? 'body only') && cats.includes(e.category));
 
 // The body parts (D52); the same as bodyParts in lib/game/exercises.dart.
 const PARTS = {
@@ -208,7 +208,7 @@ for (const [id, level] of Object.entries(LEVEL)) {
   e.level = level;
 }
 const cardOf = (e) => e.base ?? e.id;
-const visible = all.filter((e) => !OBSCURE.has(e.id) && Object.keys(CLASSES).some((c) => inClass(c, e)));
+const visible = all.filter((e) => !OBSCURE.has(e.id) && keeps(e));
 const byId = new Map(all.map((e) => [e.id, e]));
 
 const byCard = new Map();
@@ -269,8 +269,8 @@ const simplest = (a, b) => plainness(a) - plainness(b) || a.name.length - b.name
 
 // Every candidate card stays (D70 shows all cards, D72 searches all). There
 // is no `unlock` any more (D89): no lift is hidden by class or mode. The app
-// orders by the lifter's gear and the rank, and the HARD badge and the XP
-// tier come from the score (D91).
+// orders by the rank, and the HARD badge and the XP tier come from the score
+// (D91).
 const kept = order;
 const out = [];
 kept.forEach((o, i) => {
@@ -296,18 +296,18 @@ checkFrozen(out.map((e) => e.id), aliasOf, 'exercise_select');
 const outById = new Map(out.map((e) => [e.id, e]));
 for (const [from, to] of Object.entries(aliasOf).sort()) (outById.get(to).aliases ??= []).push(from);
 
-// The pattern slots (D69) per class (by gear, D50) and mode, from the score
-// (D91, replaces `unlock`): a card is in reach of a mode when the class has
-// an exercise of it with a score up to the mode (1 Sofa .. 6 Nightmare).
+// The pattern slots (D69) per mode, from the score (D91, replaces `unlock`):
+// a card is in reach of a mode when it has an exercise with a score up to the
+// mode (1 Sofa .. 6 Nightmare).
 // A report only: nothing is hidden. OK (the target or more), THIN (fewer),
 // MISSING (none), - (no target).
-const reach = (c, mode) => {
-  const keys = new Set(out.filter((e) => e.score <= mode + 1 && inClass(c, e)).map((e) => e.base));
+const reach = (mode) => {
+  const keys = new Set(out.filter((e) => e.score <= mode + 1).map((e) => e.base));
   return kept.filter((o) => keys.has(o.name));
 };
-const slotCount = (c, mode, s) => reach(c, mode).filter((o) => patternOf.get(o.name) === s).length;
-const slotState = (c, mode, s, core) => {
-  const n = slotCount(c, mode, s), want = TARGET[core ? 'core' : 'extra'][mode];
+const slotCount = (mode, s) => reach(mode).filter((o) => patternOf.get(o.name) === s).length;
+const slotState = (mode, s, core) => {
+  const n = slotCount(mode, s), want = TARGET[core ? 'core' : 'extra'][mode];
   if (!want) return n ? 'OK' : '-';
   return n >= want ? 'OK' : n ? 'THIN' : 'MISSING';
 };
@@ -315,23 +315,19 @@ const slotState = (c, mode, s, core) => {
 if (args.includes('--report')) {
   console.log(`kept ${out.length} of ${all.length} exercises in ${kept.length} cards (${kept.filter((o) => o.n > 1).length} moves)`);
   console.log('top 15:', kept.slice(0, 15).map((o, i) => `${i + 1}. ${o.name} (${byCard.get(o.name).length})`).join(', '));
-  console.log('\ncards in reach per class and mode (an exercise of the class gear with score <= mode):');
-  for (const c of Object.keys(CLASSES)) {
-    console.log(`${c.padEnd(12)}${MODES.map((_, m) => String(reach(c, m).length).padStart(10)).join('')}`);
-  }
+  console.log('\ncards in reach per mode (an exercise with score <= mode):');
+  console.log(MODES.map((_, m) => String(reach(m).length).padStart(10)).join(''));
 }
 if (args.includes('--slots')) {
   const weak = [];
-  for (const c of Object.keys(CLASSES)) {
-    console.log(`\n${c.padEnd(12)}${MODES.map((m) => m.padStart(12)).join('')}`);
-    for (const [s, name, core] of SLOTS) {
-      const cells = MODES.map((_, mode) => {
-        const st = slotState(c, mode, s, core);
-        if (!['OK', '-'].includes(st)) weak.push(`${c} ${MODES[mode]} ${s}: ${st} (${slotCount(c, mode, s)})`);
-        return `${slotCount(c, mode, s)} ${st}`.padStart(12);
-      });
-      console.log(`${name.padEnd(22).slice(0, 22)}${cells.join('')}`);
-    }
+  console.log(`\n${''.padEnd(22)}${MODES.map((m) => m.padStart(12)).join('')}`);
+  for (const [s, name, core] of SLOTS) {
+    const cells = MODES.map((_, mode) => {
+      const st = slotState(mode, s, core);
+      if (!['OK', '-'].includes(st)) weak.push(`${MODES[mode]} ${s}: ${st} (${slotCount(mode, s)})`);
+      return `${slotCount(mode, s)} ${st}`.padStart(12);
+    });
+    console.log(`${name.padEnd(22).slice(0, 22)}${cells.join('')}`);
   }
   console.log('\nnot OK:', weak.join('; ') || 'none');
   console.log('(target per mode: core', TARGET.core.join(' '), '; extra', TARGET.extra.join(' '), ')');
@@ -408,10 +404,10 @@ for (const o of kept) {
   review.push('');
 }
 
-// The score curve (D91) per class (by gear) and per class and body part,
-// against the bell-curve target. A class is far off when the shares differ
-// from the target by more than FAR points in all (half the sum of the
-// differences). The curve is a target, not a quota.
+// The score curve (D91) of the list and per body part, against the
+// bell-curve target. The list is far off when the shares differ from the
+// target by more than FAR points in all (half the sum of the differences).
+// The curve is a target, not a quota.
 const CURVE = [7, 16, 27, 27, 16, 7];
 const FAR = 20;
 const shares = (es) => {
@@ -420,52 +416,36 @@ const shares = (es) => {
   return n.map((x) => (es.length ? Math.round((100 * x) / es.length) : 0));
 };
 const offBy = (s) => Math.round(s.reduce((a, x, i) => a + Math.abs(x - CURVE[i]), 0) / 2);
+const inPart = (p) => out.filter((e) => partOf(e.primaryMuscles[0]) === p);
 const curve = ['# Difficulty score curve (D91)', '',
-  `Share of exercises per score 1-6, in %. Target: ${CURVE.join(' / ')}. A class is far off when it differs by more than ${FAR} points.`,
+  `Share of exercises per score 1-6, in %. Target: ${CURVE.join(' / ')}. A row is far off when it differs by more than ${FAR} points.`,
   'The curve is a target, not a quota: score each lift honestly.', '',
-  '| class | n | 1 | 2 | 3 | 4 | 5 | 6 | off by |', '|---|---|---|---|---|---|---|---|---|',
+  '| part | n | 1 | 2 | 3 | 4 | 5 | 6 | off by |', '|---|---|---|---|---|---|---|---|---|',
   `| target | | ${CURVE.join(' | ')} | |`];
-// Hard lifts (score 5-6) the list does not have, per class gear: the warning
-// names them, to choose what to add later (D91: add hard lifts, never score
-// easy lifts higher). Not added in D90 step 3 (only the Negative Pull-Up).
-const HARD_MISSING = {
-  scrapper: ['archer pull-up', 'one-arm pull-up', 'tuck planche', 'dragon flag', 'freestanding handstand push-up',
-    'skin the cat', 'archer squat'],
-  // No olympic lifts but the Power Clean (D56).
-  bruiser: ['kettlebell windmill', 'dumbbell Turkish get-up', 'weighted Cossack squat', 'dumbbell overhead squat'],
-  paladin: ['overhead squat', 'Jefferson curl', 'standing barbell rollout', 'barbell Cossack squat'],
-  cablemancer: ['none honest: machine and cable lifts stay easy (D91); the hard end is the bodyweight skills'],
-};
-const warnings = [];
-for (const c of Object.keys(CLASSES)) {
-  const es = out.filter((e) => inClass(c, e));
+const row = (name, es) => {
   const s = shares(es), off = offBy(s);
-  curve.push(`| ${c} | ${es.length} | ${s.join(' | ')} | ${off}${off > FAR ? ' FAR' : ''} |`);
-  if (off > FAR) {
-    const noHard = Object.keys(PARTS).filter((p) => !es.some((e) => e.score >= 5 && partOf(e.primaryMuscles[0]) === p));
-    warnings.push(`${c} is far from the target (off by ${off} points): ${s.join(' / ')}. `
-      + (noHard.length ? `No hard lift (score 5-6) for: ${noHard.join(', ')}. ` : '')
-      + `Hard lifts to add later: ${HARD_MISSING[c].join('; ')}`);
-  }
-}
-curve.push('', '## Per class and body part', '', '| class | part | n | 1 | 2 | 3 | 4 | 5 | 6 | off by |', '|---|---|---|---|---|---|---|---|---|---|');
-for (const c of Object.keys(CLASSES)) {
-  for (const p of Object.keys(PARTS)) {
-    const es = out.filter((e) => inClass(c, e) && partOf(e.primaryMuscles[0]) === p);
-    const s = shares(es), off = offBy(s);
-    curve.push(`| ${c} | ${p} | ${es.length} | ${s.join(' | ')} | ${off}${off > FAR ? ' FAR' : ''} |`);
-  }
+  curve.push(`| ${name} | ${es.length} | ${s.join(' | ')} | ${off}${off > FAR ? ' FAR' : ''} |`);
+};
+row('all', out);
+for (const p of Object.keys(PARTS)) row(p, inPart(p));
+// Hard lifts (score 5-6) the list does not have: the warning names them, to
+// choose what to add later (D91: add hard lifts, never score easy lifts
+// higher). Not added in D90 step 3 (only the Negative Pull-Up).
+const HARD_MISSING = ['archer pull-up', 'one-arm pull-up', 'tuck planche', 'dragon flag', 'freestanding handstand push-up',
+  'skin the cat', 'archer squat', 'kettlebell windmill', 'dumbbell Turkish get-up', 'weighted Cossack squat',
+  'dumbbell overhead squat', 'overhead squat', 'Jefferson curl', 'standing barbell rollout', 'barbell Cossack squat'];
+const warnings = [];
+if (offBy(shares(out)) > FAR) {
+  const noHard = Object.keys(PARTS).filter((p) => !inPart(p).some((e) => e.score >= 5));
+  warnings.push(`the list is far from the target (off by ${offBy(shares(out))} points): ${shares(out).join(' / ')}. `
+    + (noHard.length ? `No hard lift (score 5-6) for: ${noHard.join(', ')}. ` : '')
+    + `Hard lifts to add later: ${HARD_MISSING.join('; ')}`);
 }
 curve.push('', '## Warnings', '', ...(warnings.length ? warnings.map((w) => `- ${w}`) : ['none']), '');
 if (args.includes('--report')) {
   console.log('\nscore curve (D91), % per score 1-6; target', CURVE.join(' / '));
-  for (const c of Object.keys(CLASSES)) {
-    const es = out.filter((e) => inClass(c, e));
-    console.log(`${c.padEnd(12)}${shares(es).map((x) => String(x).padStart(4)).join('')}   off by ${offBy(shares(es))}`);
-    for (const p of Object.keys(PARTS)) {
-      const ps = es.filter((e) => partOf(e.primaryMuscles[0]) === p);
-      console.log(`  ${p.padEnd(10)}${shares(ps).map((x) => String(x).padStart(4)).join('')}   off by ${offBy(shares(ps))} (n ${ps.length})`);
-    }
+  for (const [name, es] of [['all', out], ...Object.keys(PARTS).map((p) => [p, inPart(p)])]) {
+    console.log(`  ${name.padEnd(10)}${shares(es).map((x) => String(x).padStart(4)).join('')}   off by ${offBy(shares(es))} (n ${es.length})`);
   }
   console.log(`new variations (not frozen): ${fresh.length}`);
 }

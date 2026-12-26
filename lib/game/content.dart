@@ -21,8 +21,6 @@ class GameClass {
   /// Working class name.
   String get name => t('class.$id.name');
 
-  /// The equipment answer to "What do you train with?".
-  String get equipment => t('class.$id.equipment');
 }
 
 const gameClasses = <GameClass>[

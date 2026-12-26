@@ -18,6 +18,7 @@ import 'package:gym_app/game/model.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
+import 'fixtures/cards.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -125,7 +126,7 @@ void main() {
     final again = LogStore(prefs, clock: () => DateTime(2026, 11, 21, 10));
     expect(exerciseCatalog.byId[madeId]!.mods, {'equip': 'Dumbbell', 'attach': 'Rope'});
     expect(again.inToday(madeId), isTrue);
-    expect(again.chalkCards({}).any((g) => g.variants.any((x) => x.id == madeId)), isTrue);
+    expect(allCards({}).any((g) => g.variants.any((x) => x.id == madeId)), isTrue);
   });
 
   test('removed from Today: the record goes with no sets, stays with sets in history', () async {
@@ -213,7 +214,7 @@ void main() {
     await t.scrollUntilVisible(inCard, 80, scrollable: list);
     await t.pump();
     final g = exerciseCatalog.byKey[key]!;
-    final home = rackDefault(g, const []);
+    final home = rackDefault(g);
     expect(find.descendant(of: inCard, matching: find.byWidgetPredicate((w) => w.key.toString().contains('mod-'), description: 'a chip'), skipOffstage: false), findsNothing);
     expect(find.descendant(of: inCard, matching: find.byKey(const ValueKey('chalk-made-icon'))), findsNothing);
     expect(find.byKey(ValueKey('chalk-result-add-${home.id}')), findsOneWidget);

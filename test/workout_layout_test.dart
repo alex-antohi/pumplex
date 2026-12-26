@@ -26,10 +26,8 @@ import 'package:gym_app/views/area_scene.dart' show workoutLifterScale;
 import 'package:gym_app/views/sprite.dart' show spriteGeometry;
 import 'package:gym_app/game/chalk.dart';
 import 'swipe_log.dart';
+import 'fixtures/cards.dart';
 
-/// The cards of the class and mode, in the Suggested order: the cards the
-/// carousel keeps (D82). The old filter list (store.cards) is gone.
-List<ExerciseGroup> _cards(LogStore s) => ChalkIndex.of(exerciseCatalog).search(const {}, lit: s.litTools); // every card, the class gear first
 
 /// A test clock the store reads. 21 Nov 2026 is a Saturday.
 final _now = DateTime(2026, 11, 21, 10);
@@ -69,7 +67,7 @@ Future<LogStore> _openApp(WidgetTester t, {String areaId = 'gainsgard'}) async {
 /// Puts the first 40 cards in Today (the carousel shows only Today, D82)
 /// and shows the first one.
 void _seedToday(LogStore store) {
-  final ids = _cards(store).take(40).map((g) => store.variantFor(g).id).toList();
+  final ids = allCards().take(40).map((g) => rackDefault(g).id).toList();
   if (ids.isNotEmpty) startWorkout(store, ids);
   store.addToToday(ids.first);
 }
@@ -164,7 +162,7 @@ void main() {
     testWidgets('workout layout ($id): the set-count badge sits by the marks, in the world, off the object', (t) async {
       final store = await _openApp(t, areaId: id);
       final art = areaArt[id]!;
-      final first = store.variantFor(_cards(store).first).id;
+      final first = rackDefault(allCards().first).id;
       // The scene counts the open exercise's sets (D461): keep its row open.
       for (var i = 0; i < art.markPositions.length + 3; i++) {
         store.addPlannedSet(first);
@@ -309,8 +307,8 @@ void main() {
         final prefs0 = <String, Object>{'profile_v1': jsonEncode(_profile('gainsgard').toJson())};
         SharedPreferences.setMockInitialValues(prefs0);
         var store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
-        final g = _cards(store).firstWhere((g) => store.isLoadedMove(store.variantFor(g).id) == weighted);
-        final id = store.variantFor(g).id;
+        final g = allCards().firstWhere((g) => store.isLoadedMove(rackDefault(g).id) == weighted);
+        final id = rackDefault(g).id;
         if (withLast) {
           prefs0['sessions_v4'] = v4(jsonEncode({
             '2026-11-18': {
@@ -358,10 +356,11 @@ void main() {
       ladder[rows] = t.getRect(_in(e.id, 'set-rows')).shift(-at);
     }
     expect(title.length, greaterThanOrEqualTo(3), reason: 'cards with different numbers of chip rows');
-    final few = title.keys.reduce(min), many = title.keys.reduce(max);
-    expect(title[many]!.top, moreOrLessEquals(title[few]!.top), reason: '$few rows vs $many rows');
+    final few = title.keys.reduce(min);
+    // A long name is scaled down to one line, around the same middle: compare the
+    // middles.
     for (final r in title.keys) {
-      expect(title[r]!.top, moreOrLessEquals(title[few]!.top), reason: '$r rows');
+      expect(title[r]!.center.dy, moreOrLessEquals(title[few]!.center.dy), reason: '$r rows');
       expect(ladder[r]!.top, moreOrLessEquals(ladder[few]!.top), reason: '$r rows');
     }
     expect(t.takeException(), isNull);
@@ -375,15 +374,15 @@ void main() {
     SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile('gainsgard').toJson())});
     final prefs = await SharedPreferences.getInstance();
     final store = LogStore(prefs, clock: () => _now);
-    final g = _cards(store).reduce((a, b) {
-      int rows(ExerciseGroup c) => (exerciseCatalog.byKey[c.key] ?? c).axesFor(store.variantFor(c)).length;
+    final g = allCards().reduce((a, b) {
+      int rows(ExerciseGroup c) => (exerciseCatalog.byKey[c.key] ?? c).axesFor(rackDefault(c)).length;
       return rows(b) > rows(a) ? b : a;
     });
-    addCard(store, store.variantFor(_cards(store).first).id);
-    addCard(store, store.variantFor(g).id); // only Today shows (D82)
+    addCard(store, rackDefault(allCards().first).id);
+    addCard(store, rackDefault(g).id); // only Today shows (D82)
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    final id = store.variantFor(g).id;
+    final id = rackDefault(g).id;
     expect(_in(id, 'mod-area'), findsOneWidget);
     expect(find.byKey(const ValueKey('card-info')), findsNothing);
     expect(_in(id, 'today-edit'), findsNothing);
@@ -475,8 +474,8 @@ Future<(double, double)> _pastDaysCard(WidgetTester t, int days, {int? otherSets
   final prefs0 = <String, Object>{'profile_v1': jsonEncode(_profile('gainsgard').toJson())};
   SharedPreferences.setMockInitialValues(prefs0);
   var store = LogStore(await SharedPreferences.getInstance(), clock: () => _now);
-  final g = _cards(store).firstWhere((g) => store.isWeighted(store.variantFor(g).id) && g.variants.length > 1);
-  final id = store.variantFor(g).id;
+  final g = allCards().firstWhere((g) => store.isWeighted(rackDefault(g).id) && g.variants.length > 1);
+  final id = rackDefault(g).id;
   final past = otherSets == null ? id : g.variants.firstWhere((v) => v.id != id).id;
   final n = otherSets ?? 3;
   prefs0['sessions_v4'] = v4(jsonEncode({

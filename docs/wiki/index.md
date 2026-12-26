@@ -9,6 +9,7 @@
 
 ## Sources
 
+- [Tool on the card ticket 05 lessons](sources/tool-on-card-05-lessons.md) — the class is only an outfit; no class has gear (2026-12-26)
 - [Tool on the card ticket 04 lessons](sources/tool-on-card-04-lessons.md) — movements that the day lacks come first (2026-12-26)
 - [Tool on the card ticket 03 lessons](sources/tool-on-card-03-lessons.md) — the card remembers the tool from the log, the plan and the open page (2026-12-26)
 - [Tool on the card ticket 02 lessons](sources/tool-on-card-02-lessons.md) — the lifter picks the tool on the card; no tool chips (2026-12-26)

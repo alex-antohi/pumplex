@@ -107,9 +107,8 @@ void main() {
     expect(ForgedMove.fromJson({'id': 'custom_3', 'name': 'Ball Crunch', 'muscle': 'abdominals'}).words, {'tool.ball', 'move.crunch'});
   });
 
-  test('D90 step 2: Rings/TRX is a tool; the class gear (D50, the lit rule of D89)', () {
+  test('D90 step 2: Rings/TRX is a tool', () {
     expect(chalkWordByKey('tool.rings'), isNotNull);
-    expect(chalkRackTools.length, 11);
     final rings = [for (final e in exerciseCatalog.all) if (e.mods['equip'] == 'Rings') e.id]..sort();
     // D90 step 3 part B added the ring plank, L-sit, muscle-up, tuck front lever and the feet-up ring row.
     expect(rings, [
@@ -117,25 +116,6 @@ void main() {
       'inverted row|rings|decline', 'l-sit|rings', 'muscle-up|rings', 'plank|rings', 'pull-up|rings', 'push-up|rings',
       'push-up|rings|decline', 'support hold|rings',
     ]);
-    expect(classGear['scrapper'], ['bodyweight', 'rings']);
-    expect(classGear['bruiser'], ['dumbbell', 'kettlebell', 'bands', 'ball', 'bodyweight']);
-    expect(classGear['paladin'], ['barbell', 'ezbar', 'dumbbell', 'kettlebell', 'bodyweight']);
-    expect(classGear['cablemancer'], ['machine', 'cable', 'smith', 'bodyweight']);
-    // The tools of the class's equipment (D50) are its gear; every class has Bodyweight.
-    final index = ChalkIndex.of(exerciseCatalog);
-    for (final MapEntry(key: c, value: gear) in classGear.entries) {
-      expect(gear, contains('bodyweight'), reason: c);
-      for (final e in exerciseCatalog.all.where((e) => classEquipment[c]!.contains(e.equipment) && e.mods['load'] != 'Band Assisted')) {
-        final tool = index.words[e.id]!.firstWhere((k) => k.startsWith('tool.') && k != 'tool.towel').substring(5);
-        // A Smith machine is a machine in the database: only the Cablemancer has it.
-        if (tool == 'smith' && c != 'cablemancer') continue;
-        expect(gear, contains(tool), reason: '$c ${e.id}');
-      }
-    }
-    // Trap Bar and Landmine lifts are Plate Paladin gear.
-    for (final id in ['Trap_Bar_Deadlift', 'Landmine_Linear_Jammer']) {
-      expect(classEquipment['paladin'], contains(exerciseCatalog.byId[id]!.equipment), reason: id);
-    }
   });
 
   test('a session joins the entries that get one id', () {

@@ -19,6 +19,8 @@ import 'package:gym_app/store.dart';
 import 'fixtures/started.dart';
 import 'flows/support.dart' show openSection, openSwipe;
 import 'level_door.dart';
+import 'fixtures/cards.dart';
+import 'package:gym_app/game/chalk.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -58,7 +60,7 @@ void main() {
     _phone(t);
     SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
-    final ids = store.chalkCards(const {}).take(3).map((g) => store.variantFor(g).id).toList();
+    final ids = allCards().take(3).map((g) => rackDefault(g).id).toList();
     // TIP needs a set; with 2 of 3 the open row is the last planned one, so
     // ONE MORE SET shows (D447).
     startWorkout(store, ids, {ids.first: 2});

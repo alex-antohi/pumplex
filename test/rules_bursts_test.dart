@@ -17,6 +17,8 @@ import 'package:gym_app/store.dart';
 import 'fixtures/started.dart';
 import 'flows/support.dart' show deleteSet, inSection;
 import 'swipe_log.dart';
+import 'fixtures/cards.dart';
+import 'package:gym_app/game/chalk.dart';
 
 const _squat = 'Barbell_Squat';
 final _at = DateTime(2026, 11, 21, 10);
@@ -69,7 +71,7 @@ String _burstText(WidgetTester t) => t.widget<Text>(_k('burst-text')).data!;
 /// Logs sets (in the store) until the next set of the last card, on the
 /// screen, reaches [level].
 void _oneSetBelow(LogStore store, int level) {
-  final ids = store.chalkCards(const {}).map((g) => store.variantFor(g).id).toList();
+  final ids = allCards().map((g) => rackDefault(g).id).toList();
   for (final id in ids) {
     startWorkout(store, [id]);
     for (var k = 0; k < 9; k++) {

@@ -72,7 +72,6 @@ void main() {
     expect(find.textContaining('SOUND'), findsNothing);
     final cls = classById(gameClasses.first.id);
     expect(find.text(cls.name.toUpperCase()), findsOneWidget);
-    expect(find.text(cls.equipment.toUpperCase()), findsOneWidget);
     expect(find.byType(Brutal).evaluate().where((e) => (e.widget as Brutal).key == const ValueKey('body-card')), isEmpty);
   });
 

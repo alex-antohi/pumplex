@@ -1,47 +1,19 @@
 # Difficulty score curve (D91)
 
-Share of exercises per score 1-6, in %. Target: 7 / 16 / 27 / 27 / 16 / 7. A class is far off when it differs by more than 20 points.
+Share of exercises per score 1-6, in %. Target: 7 / 16 / 27 / 27 / 16 / 7. A row is far off when it differs by more than 20 points.
 The curve is a target, not a quota: score each lift honestly.
 
-| class | n | 1 | 2 | 3 | 4 | 5 | 6 | off by |
+| part | n | 1 | 2 | 3 | 4 | 5 | 6 | off by |
 |---|---|---|---|---|---|---|---|---|
 | target | | 7 | 16 | 27 | 27 | 16 | 7 | |
-| scrapper | 149 | 8 | 34 | 23 | 21 | 10 | 3 | 20 |
-| bruiser | 305 | 4 | 57 | 20 | 13 | 5 | 1 | 41 FAR |
-| paladin | 348 | 3 | 51 | 25 | 15 | 5 | 1 | 35 FAR |
-| cablemancer | 246 | 6 | 68 | 11 | 9 | 5 | 1 | 52 FAR |
-
-## Per class and body part
-
-| class | part | n | 1 | 2 | 3 | 4 | 5 | 6 | off by |
-|---|---|---|---|---|---|---|---|---|---|
-| scrapper | chest | 21 | 24 | 10 | 24 | 29 | 10 | 5 | 18 |
-| scrapper | back | 31 | 3 | 23 | 10 | 35 | 16 | 13 | 21 FAR |
-| scrapper | shoulders | 8 | 13 | 25 | 13 | 38 | 13 | 0 | 25 FAR |
-| scrapper | arms | 16 | 0 | 38 | 25 | 25 | 13 | 0 | 22 FAR |
-| scrapper | legs | 40 | 8 | 50 | 28 | 10 | 5 | 0 | 36 FAR |
-| scrapper | core | 33 | 6 | 42 | 33 | 9 | 9 | 0 | 33 FAR |
-| bruiser | chest | 39 | 13 | 31 | 31 | 18 | 5 | 3 | 25 FAR |
-| bruiser | back | 44 | 2 | 55 | 5 | 23 | 11 | 5 | 39 FAR |
-| bruiser | shoulders | 57 | 2 | 54 | 21 | 19 | 4 | 0 | 38 FAR |
-| bruiser | arms | 56 | 0 | 82 | 11 | 5 | 2 | 0 | 66 FAR |
-| bruiser | legs | 74 | 5 | 58 | 24 | 8 | 4 | 0 | 43 FAR |
-| bruiser | core | 35 | 6 | 54 | 29 | 6 | 6 | 0 | 40 FAR |
-| paladin | chest | 44 | 9 | 23 | 45 | 16 | 5 | 2 | 27 FAR |
-| paladin | back | 55 | 2 | 42 | 16 | 22 | 15 | 4 | 26 FAR |
-| paladin | shoulders | 57 | 0 | 49 | 25 | 23 | 4 | 0 | 33 FAR |
-| paladin | arms | 81 | 0 | 81 | 11 | 6 | 1 | 0 | 66 FAR |
-| paladin | legs | 78 | 4 | 44 | 32 | 15 | 5 | 0 | 33 FAR |
-| paladin | core | 33 | 6 | 48 | 33 | 6 | 6 | 0 | 39 FAR |
-| cablemancer | chest | 33 | 12 | 55 | 12 | 12 | 6 | 3 | 44 FAR |
-| cablemancer | back | 53 | 8 | 60 | 4 | 15 | 9 | 4 | 45 FAR |
-| cablemancer | shoulders | 23 | 0 | 78 | 4 | 13 | 4 | 0 | 63 FAR |
-| cablemancer | arms | 39 | 3 | 77 | 10 | 8 | 3 | 0 | 61 FAR |
-| cablemancer | legs | 59 | 5 | 78 | 8 | 5 | 3 | 0 | 63 FAR |
-| cablemancer | core | 39 | 5 | 59 | 26 | 5 | 5 | 0 | 43 FAR |
+| all | 533 | 3 | 62 | 19 | 11 | 4 | 1 | 46 FAR |
+| chest | 66 | 8 | 42 | 32 | 14 | 3 | 2 | 32 FAR |
+| back | 92 | 4 | 55 | 11 | 16 | 9 | 4 | 40 FAR |
+| shoulders | 82 | 1 | 63 | 17 | 16 | 2 | 0 | 48 FAR |
+| arms | 110 | 1 | 84 | 8 | 5 | 2 | 0 | 68 FAR |
+| legs | 135 | 3 | 59 | 24 | 10 | 3 | 0 | 44 FAR |
+| core | 48 | 4 | 58 | 25 | 6 | 6 | 0 | 43 FAR |
 
 ## Warnings
 
-- bruiser is far from the target (off by 41 points): 4 / 57 / 20 / 13 / 5 / 1. Hard lifts to add later: kettlebell windmill; dumbbell Turkish get-up; weighted Cossack squat; dumbbell overhead squat
-- paladin is far from the target (off by 35 points): 3 / 51 / 25 / 15 / 5 / 1. Hard lifts to add later: overhead squat; Jefferson curl; standing barbell rollout; barbell Cossack squat
-- cablemancer is far from the target (off by 52 points): 6 / 68 / 11 / 9 / 5 / 1. Hard lifts to add later: none honest: machine and cable lifts stay easy (D91); the hard end is the bodyweight skills
+- the list is far from the target (off by 46 points): 3 / 62 / 19 / 11 / 4 / 1. Hard lifts to add later: archer pull-up; one-arm pull-up; tuck planche; dragon flag; freestanding handstand push-up; skin the cat; archer squat; kettlebell windmill; dumbbell Turkish get-up; weighted Cossack squat; dumbbell overhead squat; overhead squat; Jefferson curl; standing barbell rollout; barbell Cossack squat

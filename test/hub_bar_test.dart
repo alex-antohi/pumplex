@@ -88,7 +88,7 @@ void main() {
     if (plan) {
       store.setPlan(Plan([
         for (final (i, kind) in ['push', 'pull', 'legs'].indexed)
-          PlanDay(id: 'd${i + 1}', kind: kind, exercises: buildDay(kind, difficulty: store.difficulty, fits: store.fitsMyGear)),
+          PlanDay(id: 'd${i + 1}', kind: kind, exercises: buildDay(kind, difficulty: store.difficulty)),
       ]));
     }
     if (past) {
