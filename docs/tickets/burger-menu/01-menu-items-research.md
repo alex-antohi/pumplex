@@ -15,7 +15,7 @@ What do strong fitness loggers (for example Strong, Hevy, JEFIT) and pixel or RP
 
 ## Resolution
 
-Findings: branch `research/burger-menu-items` (ae754a87), file `docs/research/burger-menu-items.md`. Never merged.
+Findings: `docs/research/burger-menu-items.md`.
 
 - Google Play requires a privacy policy link inside the app, also for apps that collect no data. This is the only item Play requires.
 - Account deletion does not apply: PUMPLEX has no accounts.

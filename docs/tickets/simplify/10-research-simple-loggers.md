@@ -18,7 +18,7 @@ Note what keeps game-like apps fun with few screens. Read `docs/gymstreak-gaps-d
 
 ## Resolution (13 Dec 2026)
 
-Findings: `docs/research/simplify-loggers.md` on branch `research/simplify-loggers` (not merged).
+Findings: `docs/research/simplify-loggers.md`.
 
 - Common pattern in Hevy, Strong and GymStreak: prefill from history, a check mark is the only required input,
   two start doors (empty or a saved routine), FINISH at any time, one menu per exercise in the workout,

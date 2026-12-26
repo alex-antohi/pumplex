@@ -18,7 +18,7 @@ The map for the tutorial, tips, nudges and reminders. Not built (23 Dec 2026). I
 
 > ⚠️ Change (20 Dec 2026): set rows have no swipes now. A tap on the check logs a set ([[rows-setup-sheets]]).
 > The setup is one screen, and the profile is a sheet. Steps that teach the old controls must change before the build.
-- The research branch research/tutorial-teaching was never merged.
+- The research report is `docs/research/tutorial-teaching.md`, on main since 26 Dec 2026. Its branch is deleted.
 
 ## Related
 
