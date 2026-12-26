@@ -158,20 +158,20 @@ void main() {
       expect(dayTitle(t), dayName(p, 'd1'));
     });
 
-    testWidgets('a pull past + NEW WORKOUT bounces back and stays', (t) async {
+    testWidgets('a pull past the + page (REORDER DAYS) bounces back and stays', (t) async {
       final p = await open(t);
       await tapKey(t, 'day-sq-new');
-      expect(dayTitle(t), 'NEW WORKOUT');
+      expect(dayTitle(t), 'REORDER DAYS');
       final g = await touch(t);
       await slide(t, g, -120);
       expect(listLeft(t), lessThan(0));
       await g.up();
       await frames(t);
       expect(listLeft(t), 0);
-      expect(dayTitle(t), 'NEW WORKOUT');
+      expect(dayTitle(t), 'REORDER DAYS');
       await t.flingFrom(dayPoint(t), const Offset(-60, 0), 1500);
       await frames(t);
-      expect(dayTitle(t), 'NEW WORKOUT');
+      expect(dayTitle(t), 'REORDER DAYS');
       expect(p.store.dayPages.last, 'new');
     });
   });

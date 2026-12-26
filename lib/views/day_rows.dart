@@ -153,92 +153,14 @@ class DayCard extends StatelessWidget {
   }
 }
 
-/// The list of day rows over the exercise list while a day is held, or in
-/// the REORDER DAYS mode ([reorder]: a hold on a row lifts it, DONE closes).
-/// One scroll view: a row held at its top or bottom edge scrolls it. Today's
-/// place has a lime box with the word TODAY in its top line (owner, 16 Dec
-/// 2026); the box belongs to the place, so it never moves.
+/// The list of day rows over the exercise list while a day is held from its
+/// name. One scroll view: a row held at its top or bottom edge scrolls it.
+/// Today's place has a lime box with the word TODAY in its top line (owner,
+/// 16 Dec 2026); the box belongs to the place, so it never moves.
 class DayRows extends StatelessWidget {
-  const DayRows({super.key, required this.store, this.reorder = false, this.onDone, this.onNew, this.onMove, this.onRemove});
+  const DayRows({super.key, required this.store});
 
   final LogStore store;
-  final bool reorder;
-  final VoidCallback? onDone;
-
-  /// NEW DAY at the end of the rows in [reorder]: it adds a day.
-  final VoidCallback? onNew;
-
-  /// Screen readers in [reorder]: move day `id` by `by` places, remove it.
-  final void Function(String id, int by)? onMove;
-  final void Function(String id)? onRemove;
-
-  Widget _row(BuildContext context, List<PlanDay> days, int i) {
-    final d = days[i];
-    final name = dayPageName(store, d.id).toUpperCase(), moves = dayMovesLine(store, d.id);
-    final row = DayRow(key: ValueKey('day-row-${d.id}'), id: d.id, name: name, moves: moves, open: d.id == store.cardKey);
-    if (!reorder) return ExcludeSemantics(child: row);
-    return Semantics(
-      container: true,
-      label: ['${i + 1}', name, if (moves.isNotEmpty) moves].join(', '),
-      excludeSemantics: true,
-      customSemanticsActions: {
-        if (i > 0 && onMove != null) CustomSemanticsAction(label: t('day.moveEarlier')): () => onMove!(d.id, -1),
-        if (i < days.length - 1 && onMove != null) CustomSemanticsAction(label: t('day.moveLater')): () => onMove!(d.id, 1),
-        if (onRemove != null) CustomSemanticsAction(label: t('today.removeYes')): () => onRemove!(d.id),
-      },
-      child: LiftHandle(kind: LiftKind.days, index: i, child: row),
-    );
-  }
-
-  /// REORDER DAYS: each day is a card; its place number is in its slot, at
-  /// the title, and today's day has the lime TODAY box around its card.
-  Widget _card(BuildContext context, List<PlanDay> days, int i) {
-    final d = days[i];
-    final name = dayPageName(store, d.id).toUpperCase(), moves = dayMoves(store, d.id);
-    final p = Pal.of(context);
-    final today = d.id == store.nextPlanDay?.id;
-    final card = Stack(
-      clipBehavior: Clip.none,
-      children: [
-        DayCard(id: d.id, name: name, moves: moves),
-        if (today) const Positioned(left: 4, right: 8, top: -4, bottom: 8, child: IgnorePointer(child: _TodayBox())),
-      ],
-    );
-    return LiftSlot(
-      key: ValueKey('day-slot-${d.id}'),
-      kind: LiftKind.days,
-      index: i,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            key: ValueKey('day-place-${i + 1}'),
-            width: dayPlaceWidth,
-            height: ExerciseCard.titleHeight + 3,
-            child: ExcludeSemantics(
-              child: Center(
-                child: Text('${i + 1}',
-                    key: ValueKey('day-place-number-${i + 1}'), textAlign: TextAlign.center, textScaler: TextScaler.noScaling, style: display(16, p.ink.withValues(alpha: 0.75))),
-              ),
-            ),
-          ),
-          Expanded(
-            child: Semantics(
-              container: true,
-              label: ['${i + 1}', name, ...moves].join(', '),
-              excludeSemantics: true,
-              customSemanticsActions: {
-                if (i > 0 && onMove != null) CustomSemanticsAction(label: t('day.moveEarlier')): () => onMove!(d.id, -1),
-                if (i < days.length - 1 && onMove != null) CustomSemanticsAction(label: t('day.moveLater')): () => onMove!(d.id, 1),
-                if (onRemove != null) CustomSemanticsAction(label: t('today.removeYes')): () => onRemove!(d.id),
-              },
-              child: LiftHandle(kind: LiftKind.days, index: i, child: card),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -248,95 +170,153 @@ class DayRows extends StatelessWidget {
     return ColoredBox(
       key: const ValueKey('day-rows'),
       color: p.bg,
-      child: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              physics: const ClampingScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(reorder ? 6 : 14, 12, reorder ? 2 : 14, 8),
-              child: reorder
-                  ? Column(
-                      children: [
-                        for (var i = 0; i < days.length; i++) _card(context, days, i),
-                        if (onNew != null)
-                          Padding(
-                            padding: const EdgeInsets.only(left: dayPlaceWidth + 8, right: 12, bottom: 12),
-                            child: _NewDay(onTap: onNew!),
-                          ),
-                      ],
-                    )
-                  : _rowsColumn(context, days, todayAt),
-            ),
-          ),
-          if (reorder)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
-              child: SizedBox(
-                height: 44,
-                child: BrutalButton(
-                  key: const ValueKey('day-reorder-done'),
-                  small: true,
-                  color: p.sky,
-                  onTap: onDone,
-                  child: Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(t('chalk.done'), maxLines: 1))),
+      child: SingleChildScrollView(
+        physics: const ClampingScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: dayPlaceWidth,
+                  child: Column(children: [for (var i = 0; i < days.length; i++) _Place(place: i + 1)]),
                 ),
-              ),
+                Expanded(
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < days.length; i++)
+                        LiftSlot(
+                          key: ValueKey('day-slot-${days[i].id}'),
+                          kind: LiftKind.days,
+                          index: i,
+                          child: Padding(padding: const EdgeInsets.only(bottom: dayRowGap), child: _row(days, i)),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-        ],
+            // Today's place: a box that stays while the days move.
+            if (todayAt >= 0)
+              Positioned(
+                left: -4,
+                right: -4,
+                top: todayAt * dayRowPitch - 4,
+                height: dayRowPitch - dayRowGap + 8,
+                child: const IgnorePointer(child: _TodayBox()),
+              ),
+          ],
+        ),
       ),
     );
   }
 
-  /// The rows shown while a day is held from its name.
-  Widget _rowsColumn(BuildContext context, List<PlanDay> days, int todayAt) {
-    return Column(
+  Widget _row(List<PlanDay> days, int i) {
+    final d = days[i];
+    return ExcludeSemantics(
+      child: DayRow(
+          key: ValueKey('day-row-${d.id}'), id: d.id, name: dayPageName(store, d.id).toUpperCase(), moves: dayMovesLine(store, d.id), open: d.id == store.cardKey),
+    );
+  }
+}
+
+/// REORDER DAYS: the + page of a plan is its days, as exercise cards, with
+/// no button to open it (owner, 17 Dec 2026). Like the exercise cards, a hold
+/// on a day lifts it, and the pages still swipe. The place number of each day
+/// is in its slot, at the title; today's day has the lime TODAY box around
+/// its card. + NEW DAY ends the list. [live] false: a copy to peek at while
+/// the pages slide (no slot, no hold, no tap).
+class ReorderDays extends StatelessWidget {
+  const ReorderDays({super.key, required this.store, this.live = true, this.onNew, this.onMove, this.onRemove});
+
+  final LogStore store;
+  final bool live;
+
+  /// + NEW DAY at the end: it adds a day.
+  final VoidCallback? onNew;
+
+  /// Screen readers: move day `id` by `by` places, remove it.
+  final void Function(String id, int by)? onMove;
+  final void Function(String id)? onRemove;
+
+  Widget _card(BuildContext context, List<PlanDay> days, int i) {
+    final d = days[i];
+    final name = dayPageName(store, d.id).toUpperCase(), moves = dayMoves(store, d.id);
+    final p = Pal.of(context);
+    final today = d.id == store.nextPlanDay?.id;
+    final card = Stack(
+      clipBehavior: Clip.none,
       children: [
-                  Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SizedBox(
-                        width: dayPlaceWidth,
-                        child: Column(children: [for (var i = 0; i < days.length; i++) _Place(place: i + 1)]),
-                      ),
-                      Expanded(
-                        child: Column(
-                          children: [
-                            for (var i = 0; i < days.length; i++)
-                              LiftSlot(
-                                key: ValueKey('day-slot-${days[i].id}'),
-                                kind: LiftKind.days,
-                                index: i,
-                                child: Padding(padding: const EdgeInsets.only(bottom: dayRowGap), child: _row(context, days, i)),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  // Today's place: a box that stays while the days move.
-                  if (todayAt >= 0)
-                    Positioned(
-                      left: -4,
-                      right: -4,
-                      top: todayAt * dayRowPitch - 4,
-                      height: dayRowPitch - dayRowGap + 8,
-                      child: const IgnorePointer(child: _TodayBox()),
-                    ),
-                ],
-              ),
+        DayCard(id: d.id, name: name, moves: moves, held: !live),
+        if (today) Positioned(left: 4, right: 8, top: -4, bottom: 8, child: IgnorePointer(child: _TodayBox(live: live))),
       ],
+    );
+    final row = Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          key: live ? ValueKey('day-place-${i + 1}') : null,
+          width: dayPlaceWidth,
+          height: ExerciseCard.titleHeight + 3,
+          child: ExcludeSemantics(
+            child: Center(
+              child: Text('${i + 1}',
+                  key: live ? ValueKey('day-place-number-${i + 1}') : null,
+                  textAlign: TextAlign.center,
+                  textScaler: TextScaler.noScaling,
+                  style: display(16, p.ink.withValues(alpha: 0.75))),
+            ),
+          ),
+        ),
+        Expanded(
+          child: !live
+              ? card
+              : Semantics(
+                  container: true,
+                  label: ['${i + 1}', name, ...moves].join(', '),
+                  excludeSemantics: true,
+                  customSemanticsActions: {
+                    if (i > 0 && onMove != null) CustomSemanticsAction(label: t('day.moveEarlier')): () => onMove!(d.id, -1),
+                    if (i < days.length - 1 && onMove != null) CustomSemanticsAction(label: t('day.moveLater')): () => onMove!(d.id, 1),
+                    if (onRemove != null) CustomSemanticsAction(label: t('today.removeYes')): () => onRemove!(d.id),
+                  },
+                  child: LiftHandle(kind: LiftKind.days, index: i, child: card),
+                ),
+        ),
+      ],
+    );
+    return live ? LiftSlot(key: ValueKey('day-slot-${d.id}'), kind: LiftKind.days, index: i, child: row) : row;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final days = store.plan?.days ?? const <PlanDay>[];
+    final add = onNew;
+    return Padding(
+      key: live ? const ValueKey('day-reorder-list') : null,
+      padding: const EdgeInsets.fromLTRB(6, 4, 2, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < days.length; i++) _card(context, days, i),
+          Padding(
+            padding: const EdgeInsets.only(left: dayPlaceWidth + 8, right: 12, bottom: 12),
+            child: _NewDay(onTap: add ?? () {}, live: live),
+          ),
+        ],
+      ),
     );
   }
 }
 
 /// NEW DAY: the box of a day row with one line, "+ NEW DAY".
 class _NewDay extends StatelessWidget {
-  const _NewDay({required this.onTap});
+  const _NewDay({required this.onTap, this.live = true});
 
   final VoidCallback onTap;
+  final bool live;
 
   @override
   Widget build(BuildContext context) {
@@ -349,7 +329,7 @@ class _NewDay extends StatelessWidget {
       excludeSemantics: true,
       onTap: onTap,
       child: GestureDetector(
-        key: const ValueKey('day-new'),
+        key: live ? const ValueKey('day-new') : null,
         behavior: HitTestBehavior.opaque,
         onTap: () {
           HapticFeedback.selectionClick();
@@ -369,14 +349,16 @@ class _NewDay extends StatelessWidget {
 /// The lime box around today's place; the word TODAY (ro AZI) breaks its top
 /// line at the right, like the title of a form box.
 class _TodayBox extends StatelessWidget {
-  const _TodayBox();
+  const _TodayBox({this.live = true});
+
+  final bool live;
 
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
     final color = p.accentText(p.lime);
     return Stack(
-      key: const ValueKey('day-today-box'),
+      key: live ? const ValueKey('day-today-box') : null,
       clipBehavior: Clip.none,
       children: [
         Positioned.fill(child: DecoratedBox(decoration: BoxDecoration(border: Border.all(color: color, width: 3)))),
@@ -386,7 +368,7 @@ class _TodayBox extends StatelessWidget {
           child: Container(
             color: p.bg,
             padding: const EdgeInsets.symmetric(horizontal: 5),
-            child: Text(t('day.today'), key: const ValueKey('day-today-word'), maxLines: 1, textScaler: TextScaler.noScaling, style: display(11, color).copyWith(height: 1.1)),
+            child: Text(t('day.today'), key: live ? const ValueKey('day-today-word') : null, maxLines: 1, textScaler: TextScaler.noScaling, style: display(11, color).copyWith(height: 1.1)),
           ),
         ),
       ],
