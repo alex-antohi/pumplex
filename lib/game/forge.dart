@@ -3,8 +3,8 @@
 // forged move is a custom exercise: its name comes from the words (for
 // example KETTLEBELL CURL), with an optional nickname. It has no angle and
 // no grip: those are variations, set later on the exercise card (D81). It
-// joins the exercise list like any card (sets and XP work the same), lit
-// for every lifter with its gear (D89), and CHALK finds it.
+// joins the exercise list like any card (sets and XP work the same), and
+// CHALK finds it.
 //
 // When CHALK has no MOVE word for it, the lifter types the move (D83): the
 // typed word is the move part of the name, kept as typed (user text, not

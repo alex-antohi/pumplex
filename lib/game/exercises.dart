@@ -207,9 +207,9 @@ class ExerciseGroup {
 
 int _noneFirst(String? a, String? b) => a == null ? -1 : b == null ? 1 : a.compareTo(b);
 
-/// The movement patterns that every class and mode shows from Sofa on,
-/// where the class has the gear (D69): pushes, pulls, legs, arms, rear
-/// delts and core. tools/exercise_select.mjs fills them first.
+/// The movement patterns that every mode shows from Sofa on (D69): pushes,
+/// pulls, legs, arms, rear delts and core. tools/exercise_select.mjs fills
+/// them first.
 const corePatterns = [
   'hpush', 'vpush', 'hpull', 'vpull', 'squat', 'hinge', 'single', 'calves', 'biceps', 'triceps', 'rear', 'flex', 'antiext',
 ];

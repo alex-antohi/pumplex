@@ -30,7 +30,7 @@
 - Deleted: the class gear, the first moves of each class, the tool rack order, "my gear", the picks per card,
   `store.chalkCards`, `GameClass.equipment` and the `fits` filter of the day builder.
 - `rackDefault(card)` is the usual tool: the normal variation of the first ranked tool.
-- The two old keys stay in the save and in the backup. A backup keeps their good parts, as before.
+- The two old keys stay in the save and in the backup. A backup keeps their good parts.
   An import checks them as before. They have no effect.
 - A filled day and SIDE QUEST use the usual tool. They do not read the log or the tool memory.
 - `tools/exercise_select.mjs` has no class table. It writes the same app list, move names and review file.
