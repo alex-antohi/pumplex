@@ -320,7 +320,7 @@ void main() {
 
   testWidgets('ADD EXERCISE has no map: picked words light their chips; a tap on a lit chip drops the word; no word left shows all', (t) async {
     final store = await _openApp(t);
-    store.setChalk({'body.chest', 'tool.dumbbell'});
+    store.setChalk({'focus.upper', 'tool.dumbbell'});
     await _frames(t, 4);
     await openChalkSheet(t);
     await _frames(t, 10);
@@ -340,10 +340,10 @@ void main() {
     await t.ensureVisible(find.byKey(const ValueKey('chalk-tool.dumbbell')));
     await t.tap(find.byKey(const ValueKey('chalk-tool.dumbbell')));
     await _frames(t, 20);
-    expect(store.chalk, {'body.chest'});
+    expect(store.chalk, {'focus.upper'});
     expect(find.byKey(const ValueKey('chalk-results-view')), findsOneWidget);
-    await t.ensureVisible(find.byKey(const ValueKey('chalk-body.chest')));
-    await t.tap(find.byKey(const ValueKey('chalk-body.chest')));
+    await t.ensureVisible(find.byKey(const ValueKey('chalk-focus.upper')));
+    await t.tap(find.byKey(const ValueKey('chalk-focus.upper')));
     await _frames(t, 20);
     expect(store.chalk, isEmpty);
     expect(find.byKey(ValueKey('chalk-card-${store.chalkCards(const <String>{}).first.key}')), findsOneWidget);

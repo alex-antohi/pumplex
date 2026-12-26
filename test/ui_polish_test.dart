@@ -180,11 +180,11 @@ void main() {
     await _frames(t);
     await openChalkSheet(t);
     await _frames(t, 10);
-    final chip = find.byKey(const ValueKey('chalk-body.legs'));
+    final chip = find.byKey(const ValueKey('chalk-focus.lower'));
     final box = t.getRect(chip);
     expect(box.height, lessThan(48));
     await t.tapAt(Offset(box.center.dx, box.top - (48 - box.height) / 2 + 1));
     await _frames(t, 6);
-    expect(store.chalk, {'body.legs'});
+    expect(store.chalk, {'focus.lower'});
   });
 }

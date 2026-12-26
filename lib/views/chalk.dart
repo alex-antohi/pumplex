@@ -1,10 +1,11 @@
 // The CHALK sheet, ADD EXERCISE (launch cut, version B; owner, 24 Dec 2026).
 //
-// One screen: the title, two rows of chips (ChalkChips), one list that
-// scrolls down, and DONE in thumb reach.
-//  * Row 1: ALL, the six body parts, then the WHOLE BODY words (JUMP, CARRY,
-//    CARDIO). One is lit; ALL with none picked.
-//  * Row 2: one chip per tool, the class tools first. None lit: every tool.
+// One screen: the title, the chips (ChalkChips), one list that scrolls down,
+// and DONE in thumb reach.
+//  * Row 1: UPPER, LOWER, CORE and FULL BODY. They never move. None is lit at
+//    first; a tap on the lit part puts it out.
+//  * Below it: the muscles of the lit part (none for CORE).
+//  * Then one chip per tool, the class tools first. None lit: every tool.
 // A chip changes the picked words (LogStore.chalk) and the list refilters at
 // once. There are no fold cards, no gear rack and no sideways rows here.
 //
@@ -17,6 +18,8 @@
 // CHALK opens fresh each time (D143): nothing picked.
 // CHALK searches ALL exercises: the class is a hint, never a filter (D89).
 // The lit gear (class gear, and the my gear of an old save) comes first in the list.
+
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 
@@ -74,7 +77,7 @@ class _ChalkSheetState extends State<ChalkSheet> {
         Future<void> forge() async {
           final nav = Navigator.of(context);
           final chalk = ModalRoute.of(context);
-          final forged = await showForge(nav, store, line);
+          final forged = await showForge(nav, store, chalkOldWords(line));
           if (forged && (chalk?.isCurrent ?? false)) nav.pop();
         }
 
@@ -140,15 +143,24 @@ class _ChalkSheetState extends State<ChalkSheet> {
 
 /// One chip of [ChalkChips]: 40 dp high with a 48 dp tap area, lime when
 /// picked, dim when it gives no exercise. [icon] is a tool's icon in a light
-/// slot; without one a small square marks the chip.
+/// slot. A focus chip has no icon: it fills its column, its words centred and
+/// [height] high (more with large text).
 class _Chip extends StatelessWidget {
-  const _Chip({required this.id, required this.label, this.icon, required this.selected, this.off = false, required this.onTap});
+  const _Chip({required this.id, required this.label, this.icon, required this.selected, this.off = false, required this.onTap, this.text, this.height = 40, this.edge});
 
   /// The key is `chalk-<id>`.
   final String id, label;
   final String? icon;
   final bool selected, off;
   final VoidCallback onTap;
+
+  /// The words as a focus chip shows them: [label], on two lines when it does
+  /// not fit on one.
+  final String? text;
+  final double height;
+
+  /// The border of a chip that is not lit (the muscles are violet).
+  final Color? edge;
 
   @override
   Widget build(BuildContext context) {
@@ -168,30 +180,30 @@ class _Chip extends StatelessWidget {
           child: Opacity(
             opacity: off && !selected ? 0.35 : 1,
             child: Container(
-              height: 40,
-              padding: EdgeInsets.fromLTRB(icon == null ? 8 : 5, 0, 8, 0),
+              height: height,
+              padding: EdgeInsets.fromLTRB(icon == null ? _pad : 5, 0, icon == null ? _pad : 8, 0),
               decoration: BoxDecoration(
                 color: selected ? p.lime : p.panel,
-                border: Border.all(color: selected ? p.on : p.ink, width: 3),
+                border: Border.all(color: selected ? p.on : edge ?? p.ink, width: _border),
                 boxShadow: selected ? [BoxShadow(color: p.ink, offset: const Offset(3, 3))] : null,
               ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (icon == null)
-                    Container(width: 8, height: 8, color: selected ? p.on : p.pink)
-                  else
-                    Container(
-                      width: 26,
-                      height: 26,
-                      padding: const EdgeInsets.all(2),
-                      color: _slotBg,
-                      child: Image.asset(icon!, fit: BoxFit.contain, filterQuality: FilterQuality.none, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+              child: icon == null
+                  // A word too wide even on its own line gets smaller, never cut.
+                  ? Center(child: FittedBox(fit: BoxFit.scaleDown, child: Text(text ?? label.toUpperCase(), textAlign: TextAlign.center, style: display(14, fg))))
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 26,
+                          height: 26,
+                          padding: const EdgeInsets.all(2),
+                          color: _slotBg,
+                          child: Image.asset(icon!, fit: BoxFit.contain, filterQuality: FilterQuality.none, errorBuilder: (_, _, _) => const SizedBox.shrink()),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(label.toUpperCase(), style: display(14, fg)),
+                      ],
                     ),
-                  const SizedBox(width: 6),
-                  Text(label.toUpperCase(), style: display(14, fg)),
-                ],
-              ),
             ),
           ),
         ),
@@ -200,71 +212,127 @@ class _Chip extends StatelessWidget {
   }
 }
 
-/// The two chip rows of ADD EXERCISE, fixed above the list (launch cut,
-/// version B). Row 1: ALL, the six body parts ([chalkRowOrder]) and the WHOLE
-/// BODY words ([chalkWholeBodyIds]); one chip is lit, ALL with none picked.
-/// Row 2: one chip per tool in [rackOrder] (the class tools first); none lit
-/// shows every tool, and a tap on the lit one puts it out. A tap changes
-/// [LogStore.chalk]; each row scrolls sideways.
+/// The border and the side padding of a focus chip.
+const _border = 3.0, _pad = 2.0;
+
+/// The chips of ADD EXERCISE, fixed above the list. Row 1: the four parts
+/// ([chalkFocus]), equal, never moving; a tap on the lit one puts it out.
+/// Below it, the muscles of the lit part, at most three in a line (two when a
+/// word does not fit); a tap on the lit one shows the whole part. Then one
+/// chip per tool in [rackOrder] (the class tools first), in a row that scrolls
+/// sideways; none lit shows every tool. A tap changes [LogStore.chalk].
 class ChalkChips extends StatelessWidget {
   const ChalkChips({super.key, required this.store});
 
   final LogStore store;
 
-  /// The words of row 1.
-  static final parts = <ChalkWord>[
-    for (final id in chalkRowOrder) chalkWordByKey('body.$id')!,
-    for (final id in chalkWholeBodyIds) chalkWordByKey('pattern.$id')!,
-  ];
+  static const _gap = 6.0;
+  static const _side = EdgeInsets.fromLTRB(16, 0, 20, 0);
 
   @override
   Widget build(BuildContext context) {
     final index = ChalkIndex.of(exerciseCatalog);
     final line = store.chalk;
-    final partKeys = {for (final w in parts) w.key};
-    final noPart = {for (final k in line) if (!partKeys.contains(k)) k};
+    final tools = {for (final k in line) if (k.startsWith('tool.')) k};
     final noTool = {for (final k in line) if (!k.startsWith('tool.')) k};
-    Widget row(String key, List<Widget> chips) => SizedBox(
-          height: 48,
-          child: SingleChildScrollView(
-            key: ValueKey(key),
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 0, 20, 0),
-            child: Row(
-              children: [
-                for (final (i, c) in chips.indexed) ...[if (i > 0) const SizedBox(width: 8), c],
-              ],
+    final part = chalkFocus.keys.where((p) => line.contains('focus.$p')).firstOrNull;
+    final muscles = part == null ? const <String>[] : chalkFocus[part]!;
+    final scaler = MediaQuery.textScalerOf(context);
+
+    double wordWidth(String word) {
+      final painter = TextPainter(text: TextSpan(text: word, style: display(14)), textDirection: TextDirection.ltr, textScaler: scaler)..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
+    return LayoutBuilder(
+      builder: (context, box) {
+        // The words' room in a chip of a line of [n].
+        double room(int n) => (box.maxWidth - _side.horizontal - (n - 1) * _gap) / n - 2 * (_border + _pad);
+
+        // One line of [n] equal columns. All its chips have the same height:
+        // one with words that need two lines makes them all taller.
+        Widget focusLine(int n, List<String> ids, Set<String> Function(String id) pick, {Color? edge}) {
+          final labels = [for (final id in ids) chalkLabel(chalkFocusWords[id]!)];
+          final texts = [
+            for (final l in labels) wordWidth(l.toUpperCase()) > room(n) ? l.toUpperCase().replaceAll(' ', '\n') : l.toUpperCase(),
+          ];
+          final rows = texts.map((s) => '\n'.allMatches(s).length + 1).reduce(max);
+          final height = max(40.0, rows * scaler.scale(14) + 2 * _border + 6);
+          return SizedBox(
+            height: height + 8,
+            child: Padding(
+              padding: _side,
+              child: Row(
+                children: [
+                  for (var i = 0; i < n; i++) ...[
+                    if (i > 0) const SizedBox(width: _gap),
+                    Expanded(
+                      child: i >= ids.length
+                          ? const SizedBox.shrink()
+                          : _Chip(
+                              id: 'focus.${ids[i]}',
+                              label: labels[i],
+                              text: texts[i],
+                              height: height,
+                              edge: edge,
+                              selected: line.contains('focus.${ids[i]}'),
+                              off: index.count({...tools, ...pick(ids[i])}) == 0,
+                              onTap: () => store.setChalk({...tools, if (!line.contains('focus.${ids[i]}')) ...pick(ids[i]) else if (ids[i] != part) 'focus.$part'}),
+                            ),
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ),
+          );
+        }
+
+        final perLine = muscles.any((m) => chalkLabel(chalkFocusWords[m]!).toUpperCase().split(' ').any((w) => wordWidth(w) > room(3))) ? 2 : 3;
+        return Column(
+          key: const ValueKey('chalk-chips'),
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            KeyedSubtree(
+              key: const ValueKey('chalk-chips-body'),
+              child: focusLine(chalkFocus.length, [...chalkFocus.keys], (id) => {'focus.$id'}),
+            ),
+            if (muscles.isNotEmpty)
+              Column(
+                key: const ValueKey('chalk-chips-muscle'),
+                children: [
+                  for (var i = 0; i < muscles.length; i += perLine)
+                    focusLine(perLine, muscles.sublist(i, min(i + perLine, muscles.length)), (id) => {'focus.$part', 'focus.$id'}, edge: Pal.of(context).violet),
+                ],
+              ),
+            SizedBox(
+              height: 48,
+              child: SingleChildScrollView(
+                key: const ValueKey('chalk-chips-gear'),
+                scrollDirection: Axis.horizontal,
+                padding: _side,
+                child: Row(
+                  children: [
+                    for (final (i, w) in rackOrder(store.gameClass.id).indexed) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      _Chip(
+                        id: w.key,
+                        label: chalkLabel(w),
+                        icon: chalkToolIcon(w.id),
+                        selected: line.contains(w.key),
+                        off: index.count({...noTool, w.key}) == 0,
+                        onTap: () => store.setChalk(chalkToggle(line, w)),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+          ],
         );
-    return Column(
-      key: const ValueKey('chalk-chips'),
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        row('chalk-chips-body', [
-          _Chip(id: 'all', label: t('chalk.all'), selected: noPart.length == line.length, onTap: () => store.setChalk(noPart)),
-          for (final w in parts)
-            _Chip(
-              id: w.key,
-              label: chalkLabel(w),
-              selected: line.contains(w.key),
-              off: index.count({...noPart, w.key}) == 0,
-              onTap: () => store.setChalk(line.contains(w.key) ? noPart : {...noPart, w.key}),
-            ),
-        ]),
-        row('chalk-chips-gear', [
-          for (final w in rackOrder(store.gameClass.id))
-            _Chip(
-              id: w.key,
-              label: chalkLabel(w),
-              icon: chalkToolIcon(w.id),
-              selected: line.contains(w.key),
-              off: index.count({...noTool, w.key}) == 0,
-              onTap: () => store.setChalk(chalkToggle(line, w)),
-            ),
-        ]),
-      ],
+      },
     );
   }
 }

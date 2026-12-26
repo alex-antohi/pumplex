@@ -274,6 +274,93 @@ const lifterMoveCards = <String, String>{'Barbell_Curl': 'curl', 'Dumbbell_Bicep
 /// The move the lifter does on the card of [e] (D225): from [lifterMoveCards], else null.
 String? lifterMoveOf(CatalogExercise e) => lifterMoveCards[e.id];
 
+/// The focus chips of ADD EXERCISE (tool on the card, part 1): each part and
+/// its muscles, in the order of the rows. Their words are `focus.<id>`.
+const chalkFocus = <String, List<String>>{
+  'upper': ['chest', 'back', 'shoulders', 'biceps', 'triceps', 'forearms'],
+  'lower': ['quads', 'hamstrings', 'glutes', 'calves', 'innerthigh', 'outerthigh'],
+  'core': [],
+  'full': ['jump', 'carry', 'cardio'],
+};
+
+/// The label of each focus chip (the fallback of `chalk.focus.<id>`).
+const chalkFocusWords = <String, ChalkWord>{
+  'upper': ChalkWord('focus', 'upper', 'Upper'),
+  'lower': ChalkWord('focus', 'lower', 'Lower'),
+  'core': ChalkWord('focus', 'core', 'Core'),
+  'full': ChalkWord('focus', 'full', 'Full body'),
+  'chest': ChalkWord('focus', 'chest', 'Chest'),
+  'back': ChalkWord('focus', 'back', 'Back'),
+  'shoulders': ChalkWord('focus', 'shoulders', 'Shoulders'),
+  'biceps': ChalkWord('focus', 'biceps', 'Biceps'),
+  'triceps': ChalkWord('focus', 'triceps', 'Triceps'),
+  'forearms': ChalkWord('focus', 'forearms', 'Forearms'),
+  'quads': ChalkWord('focus', 'quads', 'Quads'),
+  'hamstrings': ChalkWord('focus', 'hamstrings', 'Hamstrings'),
+  'glutes': ChalkWord('focus', 'glutes', 'Glutes'),
+  'calves': ChalkWord('focus', 'calves', 'Calves'),
+  'innerthigh': ChalkWord('focus', 'innerthigh', 'Inner thigh'),
+  'outerthigh': ChalkWord('focus', 'outerthigh', 'Outer thigh'),
+  'jump': ChalkWord('focus', 'jump', 'Jump'),
+  'carry': ChalkWord('focus', 'carry', 'Carry'),
+  'cardio': ChalkWord('focus', 'cardio', 'Cardio'),
+};
+
+/// The focus chip of a database muscle: CORE is a part with no muscle chips.
+const _focusOfMuscle = {
+  'chest': 'chest',
+  'lats': 'back',
+  'middle back': 'back',
+  'lower back': 'back',
+  'traps': 'back',
+  'shoulders': 'shoulders',
+  'biceps': 'biceps',
+  'triceps': 'triceps',
+  'forearms': 'forearms',
+  'quadriceps': 'quads',
+  'hamstrings': 'hamstrings',
+  'glutes': 'glutes',
+  'calves': 'calves',
+  'adductors': 'innerthigh',
+  'abductors': 'outerthigh',
+  'abdominals': 'core',
+};
+
+/// An exercise with one of these patterns is in FULL BODY only.
+const _focusOfPattern = {'plyo': 'jump', 'power': 'jump', 'carry': 'carry', 'cardio': 'cardio'};
+
+/// The focus words of [e]: its part, and its muscle when the part has muscles.
+List<String> _focusOf(CatalogExercise e) {
+  final whole = _focusOfPattern[e.pattern];
+  final chip = whole ?? _focusOfMuscle[e.muscle];
+  if (chip == null) return const [];
+  final part = chalkFocus.containsKey(chip) ? chip : chalkFocus.keys.firstWhere((p) => chalkFocus[p]!.contains(chip));
+  return ['focus.$part', if (chip != part) 'focus.$chip'];
+}
+
+/// [line] with its focus words as the old BODY and PATTERN words, which FORGE
+/// reads. UPPER and FULL BODY alone have no old word.
+Set<String> chalkOldWords(Iterable<String> line) {
+  final out = <String>{};
+  for (final k in line) {
+    if (!k.startsWith('focus.')) {
+      out.add(k);
+      continue;
+    }
+    final id = k.substring(6);
+    if (chalkFocus['upper']!.contains(id)) {
+      out.add(chalkWordByKey('body.$id') != null ? k.replaceFirst('focus', 'body') : 'body.arms');
+    } else if (id == 'lower' || chalkFocus['lower']!.contains(id)) {
+      out.add('body.legs');
+    } else if (chalkFocus['full']!.contains(id)) {
+      out.add('pattern.$id');
+    } else if (id == 'core') {
+      out.add('body.core');
+    }
+  }
+  return out;
+}
+
 /// The words of exercise [e].
 Set<String> _wordsOf(CatalogExercise e) {
   final w = <String>{};
@@ -295,7 +382,7 @@ Set<String> _wordsOf(CatalogExercise e) {
   for (final b in bodyParts) {
     if (b.muscles.contains(e.muscle)) w.add('body.${b.id}');
   }
-  return w;
+  return w..addAll(_focusOf(e));
 }
 
 /// The words of every exercise of [catalog], worked out once.
@@ -391,10 +478,3 @@ Set<String> chalkToggle(Set<String> line, ChalkWord word) {
   if (line.contains(word.key)) return {...line}..remove(word.key);
   return {for (final k in line) if (!k.startsWith('${word.row}.')) k, word.key};
 }
-
-/// The order of the body-part chips of ADD EXERCISE (D171).
-const chalkRowOrder = ['legs', 'chest', 'back', 'shoulders', 'core', 'arms'];
-
-/// The WHOLE BODY words (D178), each a chip after the body parts: the ids
-/// of the pattern words JUMP, CARRY and CARDIO.
-const chalkWholeBodyIds = ['jump', 'carry', 'cardio'];

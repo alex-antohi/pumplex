@@ -303,12 +303,12 @@ Future<void> _app(WidgetTester t) async {
   await _frames(t, 4);
   if (await openChalkSheet(t).then((_) => true)) {
     await shot(t, 'chalk');
-    await words(['body.legs']);
-    await shot(t, 'chalk-legs');
+    await words(['focus.lower']);
+    await shot(t, 'chalk-lower');
     await words(['tool.barbell']);
     await shot(t, 'chalk-barbell');
-    await words(['body.arms', 'tool.barbell']);
-    await shot(t, 'chalk-arms-barbell');
+    await words(['focus.upper', 'focus.biceps', 'tool.barbell']);
+    await shot(t, 'chalk-biceps-barbell');
     store.removeExercise(_bench); // so the Bench Press card offers ADD TO TODAY
     await words(['move.bench']);
     await shot(t, 'chalk-bench');
