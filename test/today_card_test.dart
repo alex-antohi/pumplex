@@ -14,6 +14,7 @@ import 'swipe_log.dart';
 import 'flows/support.dart' show deleteSet;
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
+import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
@@ -194,8 +195,8 @@ void main() {
   testWidgets('the card: no history box, a Buddy tap says the last session, "n SETS" with no target, no chips', (t) async {
     final id = firstWith('barbell');
     final (store, _) = await withLastDay(id);
-    addCard(store, id);
-    store.addToToday(id);
+    // Only a plan has day squares.
+    store.setPlan(Plan([PlanDay(id: 'd1', kind: 'push', exercises: [id])]));
     // 4 rows: after 2 sets the open row is not the last one, so no ONE MORE
     // SET row joins the card (D447).
     store.addPlannedSet(id);
