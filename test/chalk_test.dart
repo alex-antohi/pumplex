@@ -435,8 +435,6 @@ void main() {
     await t.pump();
     expect(find.byKey(ValueKey('chalk-result-add-${card.variants.first.id}')), findsOneWidget);
     expect(find.byKey(ValueKey('chalk-result-today-${later.id}')), findsNothing);
-    expect(tn('chalk.count', 1), '1 EXERCISE');
-    expect(tn('chalk.count', 3), '3 EXERCISES');
   });
 
   testWidgets('result card: no chips, ONE button; ADD TO TODAY / IN TODAY, no REMOVE; DONE closes', (t) async {
@@ -535,16 +533,11 @@ void main() {
     I18n.instance.useJson(langFiles);
   });
 
-  test('the fold titles exist in EN and RO; the old SAY THE MOVE, WHICH MOVE? and WAYS keys are gone', () {
+  test('the old fold titles, SAY THE MOVE, WHICH MOVE? and WAYS keys are gone', () {
     for (final lang in ['en', 'ro']) {
       final json = jsonDecode(langFiles[lang]!) as Map<String, dynamic>;
-      for (final k in ['chalk.vibe', 'chalk.moveFold']) {
-        expect(json[k], isA<String>(), reason: '$lang $k');
-      }
-      expect(json.keys.where((k) => k == 'chalk.sayMove' || k == 'chalk.narrow' || k.startsWith('chalk.ways.')), isEmpty, reason: lang);
+      expect(json.keys.where((k) => k == 'chalk.vibe' || k == 'chalk.moveFold' || k == 'chalk.sayMove' || k == 'chalk.narrow' || k.startsWith('chalk.ways.')), isEmpty, reason: lang);
     }
-    expect(t('chalk.vibe'), 'VIBE SELECTION');
-    expect(t('chalk.moveFold'), 'MOVE SELECTION');
   });
 
   testWidgets('a one-variation card has no chips; no card has an info line or a selected-name line', (tester) async {
@@ -624,42 +617,6 @@ void main() {
     expect(find.descendant(of: inCard, matching: find.byWidgetPredicate((w) => w.key.toString().contains('mod-'), description: 'a chip'), skipOffstage: false), findsNothing);
     expect(t.takeException(), isNull);
   });
-
-  for (final lang in ['en', 'ro']) {
-    testWidgets('GEAR RACK at 360 dp ($lang): one label size, two lines, one slot height, no overflow', (tester) async {
-      tester.view.physicalSize = const Size(990, 2035); // 360 x 740 dp
-      tester.view.devicePixelRatio = 2.75;
-      addTearDown(tester.view.reset);
-      SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
-      final prefs = await SharedPreferences.getInstance();
-      final store = LogStore(prefs, clock: () => DateTime(2026, 11, 21, 10));
-      I18n.instance.useJson(langFiles, lang: lang);
-      addTearDown(() => I18n.instance.useJson(langFiles));
-      await pumpGearRack(tester, store);
-      final sizes = <double>{}, heights = <double>{}, labels = <double>{};
-      for (final w in chalkRackTools) {
-        final slot = find.byKey(ValueKey('chalk-${w.key}'));
-        heights.add(tester.getSize(slot).height);
-        final label = find.byKey(ValueKey('chalk-rack-label-${w.id}'));
-        labels.add(tester.getSize(label).height);
-        final text = tester.widget<Text>(find.descendant(of: label, matching: find.byType(Text)));
-        // Two lines, or one word that shrinks.
-        expect(text.maxLines, text.data!.contains(RegExp(r'\s')) ? 2 : 1);
-        sizes.add(text.style!.fontSize!);
-      }
-      expect(sizes.length, 1, reason: '$sizes');
-      // A long word is whole and shrinks alone (R5-1), so the one size is
-      // not made small for it.
-      final kettle = find.descendant(
-        of: find.byKey(const ValueKey('chalk-rack-label-kettlebell')),
-        matching: find.byType(Text),
-      );
-      expect(tester.widget<Text>(kettle).data, 'KETTLEBELL');
-      expect(heights.length, 1, reason: '$heights');
-      expect(labels.length, 1, reason: '$labels');
-      expect(tester.takeException(), isNull);
-    });
-  }
 
   testWidgets('DONE: wipes the words, closes CHALK, the picked card stays', (t) async {
     final store = await _openApp(t);

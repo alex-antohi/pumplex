@@ -13,7 +13,7 @@
 // day title row (day_title.dart) and the day pages (day_pager.dart).
 //
 // - The day title row (D474, D475): the day name and progress, a tap opens
-//   the DAY sheet (D449), and one square for each day page. The coach bubble
+//   its edit (D449), and one square for each day page. The coach bubble
 //   (D231) hangs over the scene, next to the buddy.
 // - The list (D441): every exercise of the day, each title with its set rows,
 //   the next one directly below, scrolling freely. One row in the whole list
@@ -47,7 +47,6 @@ import 'chalk.dart';
 import 'coach_bubble.dart';
 import 'day_pager.dart';
 import 'day_rows.dart';
-import 'day_sheet.dart';
 import 'day_title.dart';
 import 'exercise_card.dart';
 import 'grow_in.dart';
@@ -341,7 +340,6 @@ class _WorkoutViewState extends State<WorkoutView> {
   /// REMOVE of exercise [e] (D479): it leaves the day with its sets. It asks
   /// when sets or the day go too ([askRemoveExercise]).
   Future<bool> _remove(TodayEntry e) async {
-    final before = _store.todayIds;
     if (!await askRemoveExercise(context, _store, e) || !mounted) return false;
     _wasStarted = false;
     setState(() {
@@ -349,9 +347,6 @@ class _WorkoutViewState extends State<WorkoutView> {
       _burst = null;
       _resetHub();
     });
-    // The only card gone leaves nothing to keep: the cards shown now are
-    // another page's, and they make no plan day (D483).
-    if (before.length > 1) _keepCards(before);
     return true;
   }
 
@@ -365,13 +360,11 @@ class _WorkoutViewState extends State<WorkoutView> {
     _keepCards(before);
   }
 
-  /// With no plan, a change of the cards [before] the first set makes DAY 1
-  /// of a plan: a pick on the empty card (D455), and a pick or a REMOVE on
-  /// LAST TIME (D470). So the swipe keeps it.
+  /// With no plan, a pick on the empty first day makes DAY 1 of a plan
+  /// (D455). [before]: the cards before the pick.
   void _keepCards(List<String> before) {
     final store = _store;
-    if (store.plan != null || store.started || listEquals(store.todayIds, before)) return;
-    if (store.cardKey != LogStore.lastKey && !store.todayIds.any((id) => !before.contains(id))) return;
+    if (store.plan != null || store.started || !store.todayIds.any((id) => !before.contains(id))) return;
     final picked = store.pickedCard;
     if (store.saveTodayAsDay(null) != null && picked != null && store.inToday(picked)) store.setPickedCard(picked);
   }
@@ -381,36 +374,23 @@ class _WorkoutViewState extends State<WorkoutView> {
   /// last one its HISTORY (D379).
   BuddyLine _hubLine(int step) {
     final store = _store;
-    final adding = store.cardKey == LogStore.newKey;
-        if (adding) return (key: 'buddy.hub.newWorkout', args: const {});
     final key = store.cardKey;
-    final d = store.plan?.dayById(key);
-    final last = key == LogStore.lastKey ? store.lastDayQuest : null;
-    // LAST TIME goes by its workout's name.
-    final name = (d != null ? planDayLabel(d, store.plan) : last?.label ?? '').toUpperCase();
+    if (key == LogStore.newKey) return (key: 'buddy.hub.newWorkout', args: const {});
+    final name = dayPageName(store, key).toUpperCase();
     final moves = store.todayIds;
-    if (moves.isEmpty && store.plan != null) return (key: 'buddy.hub.emptyDay', args: {'day': name});
-    // The finished workouts of the open day; LAST TIME counts them all.
-    final history = store.history;
-    final done = d == null ? history : [for (final s in history) if (s.from?.planDayId == key) s];
-    final newest = last != null ? history.where((s) => s.id == last.id).firstOrNull : done.firstOrNull;
+    if (moves.isEmpty) return (key: 'buddy.hub.emptyDay', args: {'day': name});
+    // The finished workouts of the open day.
+    final done = [for (final s in store.history) if (s.from?.planDayId == key) s];
+    final newest = done.firstOrNull;
     final next = store.nextPlanDay;
-    final day = switch (next) {
-      null when last != null => HubDay.last,
-      null => HubDay.noPlan,
-      _ when key == next.id => HubDay.today,
-      _ => HubDay.other,
-    };
-    // The empty card has no last time of its own.
-    final past = d == null && last == null ? null : newest;
     final facts = [
       ...hubFacts(
-        day,
+        next == null || key == next.id ? HubDay.today : HubDay.other,
         name: name,
         today: next == null ? '' : planDayLabel(next, store.plan).toUpperCase(),
         moves: moves.length,
-        daysAgo: past == null ? null : _daysSince(past.date),
-        lastSets: past?.totalSets ?? 0,
+        daysAgo: newest == null ? null : _daysSince(newest.date),
+        lastSets: newest?.totalSets ?? 0,
         tops: [
           for (final id in moves)
             if (exerciseCatalog.byId[id] case final m?)
@@ -418,10 +398,10 @@ class _WorkoutViewState extends State<WorkoutView> {
         ],
       ),
       hubHistory(
-        day: d == null ? null : name,
+        day: name,
         count: done.length,
-        date: done.isEmpty ? '' : shortDate(parseDateKey(done.first.date)),
-        sets: done.isEmpty ? 0 : done.first.totalSets,
+        date: newest == null ? '' : shortDate(parseDateKey(newest.date)),
+        sets: newest?.totalSets ?? 0,
       ),
     ];
     return facts[step % facts.length];
@@ -441,21 +421,6 @@ class _WorkoutViewState extends State<WorkoutView> {
   Future<void> _newWorkout() {
     setState(_resetHub);
     return _openChalk(context);
-  }
-
-  /// A tap on the day's name (D449, D474): the DAY sheet. Off on a one-off card with
-  /// nothing to save.
-  VoidCallback? _dayEdit() {
-    final store = _store;
-    final onPlan = store.plan?.dayById(store.cardKey) != null;
-    if (!onPlan && store.todayIds.isEmpty) return null;
-    return () async {
-      HapticFeedback.selectionClick();
-      setState(() {
-        _resetHub();
-      });
-      await showDaySheet(context, store);
-    };
   }
 
   /// The y of the Buddy's chin from the top of [bubble] (D495).
@@ -582,8 +547,8 @@ class _WorkoutViewState extends State<WorkoutView> {
     final openEntry = _openEntry;
     final openAt = _openAt(openEntry);
     // The order and the rows of every exercise too: a move or REMOVE can take
-    // the open row out of view (D444). And the day: LAST TIME can become DAY 1
-    // after a move (D470), which starts the list at the top.
+    // the open row out of view (D444). And the day: the empty first day becomes
+    // DAY 1 with its first exercise, which starts the list at the top.
     final seen = (day, openEntry?.id, openAt, [for (final x in _entries) '${x.id} ${setRowsOf(store, x.id).length}'].join(','));
     if (seen != _seen || _addedTo != null) {
       _seen = seen;
@@ -607,7 +572,6 @@ class _WorkoutViewState extends State<WorkoutView> {
       final led = art.ledRect;
       final bubbleTop = led == null ? coachBubbleTop : max(coachBubbleTop, scene.top + led.bottom * scale + 6);
       final bubble = coachBubbleRect(world: world, top: bubbleTop, lifter: widget.stage);
-      final dayEdit = _dayEdit();
       return PopScope(
         // Back on REORDER DAYS goes to the page before it; while a day is
         // held it only puts the day down (the lift engine does that).
@@ -626,7 +590,7 @@ class _WorkoutViewState extends State<WorkoutView> {
           _ExercisePanel(
             maxHeight: max(0.0, box.maxHeight - below),
             inset: inset,
-            title: _titleRow(dayEdit),
+            title: _titleRow(),
             child: _list(context, openEntry: openEntry, openAt: openAt),
           ),
           // Where the trash shows while a card is lifted (D478): the top right of
@@ -708,8 +672,7 @@ class _WorkoutViewState extends State<WorkoutView> {
           ? null
           : (_store.openSet?.id == openEntry.id ? _store.openSet?.at : null);
 
-  /// The cards that can be lifted (D477): the open day's. The trash is off for
-  /// the only card of LAST TIME (D486).
+  /// The cards that can be lifted (D477): the open day's.
   LiftList _liftCards() {
     final entries = _entries;
     final ids = [for (final x in entries) x.id];
@@ -736,27 +699,24 @@ class _WorkoutViewState extends State<WorkoutView> {
       },
       cutAt: (_) => _heldCut,
       inset: ExerciseCard.spacing,
-      canTrash: (_) => !(_store.cardKey == LogStore.lastKey && entries.length == 1),
       onDropped: (from, to) => _moveCard(ids, from, to),
       onTrash: (i) => i < entries.length ? _remove(entries[i]) : true,
     );
   }
 
   /// The drop of the card at place [from] on place [to] (D477). It is written
-  /// at once; on LAST TIME it makes DAY 1 (D470).
+  /// at once.
   void _moveCard(List<String> before, int from, int to) {
     if (from == to || from >= before.length || !listEquals(_store.todayIds, before)) return;
     _store.moveInTodayTo(before[from], to);
-    _keepCards(before);
   }
 
-  Widget _titleRow(VoidCallback? dayEdit) {
+  Widget _titleRow() {
     final at = _dayLiftIndex();
     final days = _store.plan?.days ?? const [];
     return DayTitleRow(
       store: _store,
-      onName: dayEdit,
-      // A plan day's name is edited in place; other pages keep the DAY sheet.
+      // Only a plan day has a name to edit.
       onRename: _store.plan?.dayById(_store.cardKey) == null
           ? null
           : (name) {
@@ -796,7 +756,7 @@ class _WorkoutViewState extends State<WorkoutView> {
   }
 
   /// The place of the open day among the plan days, where it can lift: before
-  /// the first set, on a plan day. Not on LAST TIME or + NEW WORKOUT (D457).
+  /// the first set, on a plan day. Not on the empty first day or the + page (D457).
   int? _dayLiftIndex() {
     final store = _store;
     if (store.started) return null;
@@ -893,7 +853,6 @@ class _WorkoutViewState extends State<WorkoutView> {
   Widget _list(BuildContext context, {required TodayEntry? openEntry, required int? openAt}) {
     final store = _store;
     final day = store.cardKey;
-    final adding = day == LogStore.newKey;
     Widget pager(bool locked) => DayPager(
       key: _pager,
       store: store,
@@ -918,12 +877,11 @@ class _WorkoutViewState extends State<WorkoutView> {
           for (var i = 0; i < _entries.length; i++) _card(_entries[i], i, open: _entries[i].id == openEntry?.id ? openAt : null),
           DayEndBlock(
             key: ValueKey(_entries.isEmpty ? 'today-empty-card' : 'list-end'),
-            onAdd: adding ? null : () => _openChalk(context),
-            onNew: adding ? _newWorkout : null,
+            onAdd: () => _openChalk(context),
             finishKey: _finishKey,
             loud: store.allTodayCardsHaveSets,
             // Shown before the first set too, greyed and off (D692).
-            showFinish: !adding && _entries.isNotEmpty,
+            showFinish: _entries.isNotEmpty,
             grow: true,
             onFinish: store.started ? widget.onCompleteQuest : null,
           ),
@@ -960,8 +918,7 @@ class _WorkoutViewState extends State<WorkoutView> {
             ),
           ),
         DayEndBlock(
-          onAdd: key == LogStore.newKey ? null : () {},
-          onNew: key == LogStore.newKey ? () {} : null,
+          onAdd: () {},
         ),
       ],
     );
@@ -1002,8 +959,7 @@ class _WorkoutViewState extends State<WorkoutView> {
         open: open,
         openKey: _openKey,
         addedKey: _addedTo == x.id ? _addedKey : null,
-        // The only card of LAST TIME stays (D486).
-        onRemove: _store.cardKey == LogStore.lastKey && _entries.length == 1 ? null : () => _remove(x),
+        onRemove: () => _remove(x),
         onMore: () => _oneMore(x),
         // A box opens the keypad; the check logs the row or un-logs it.
         onBox: (i, kg) => _box(x, i, kg),

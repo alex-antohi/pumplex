@@ -116,6 +116,8 @@ void main() {
 
   testWidgets('each new workout has its own FIRST SET!', (t) async {
     final p = await freeCard(t, [squat]);
+    p.store.saveTodayAsDay(null); // the next workout has the same card
+    await frames(t);
     await logSet(t);
     await finishAndSave(t);
     p.now = p.now.add(const Duration(days: 1));

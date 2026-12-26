@@ -12,6 +12,7 @@ import 'package:gym_app/game/model.dart';
 import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/store.dart';
+import 'fixtures/plan_days.dart';
 
 Profile _profile(String c, String m) => Profile(
       character: const Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -64,7 +65,6 @@ void main() {
     final sim = await Sim.create('scrapper', 'sofa');
     var s = sim.s;
     s.setPlan(Plan(starterCycle('scrapper', 0)));
-    s.setPlanAsked();
     expect(s.plan!.days.map((d) => d.kind), ['fullA', 'fullB']);
     final trained = {1, 4, 6, 17, 20};
     var k = 0, lastXp = 0;
@@ -115,7 +115,6 @@ void main() {
       for (final (i, p) in parsed.indexed)
         PlanDay(id: 'd${i + 1}', kind: dayKindOf([for (final id in p.ids) exerciseCatalog.byId[id]!]), name: p.title, exercises: p.ids),
     ]));
-    s.setPlanAsked();
     for (final (i, p) in parsed.indexed) {
       expect(s.questTemplate(s.plan!.days[i]), p.ids, reason: 'template ${p.title}');
     }
@@ -182,26 +181,21 @@ void main() {
     expect(fresh.questToday?.id, 'd1');
   });
 
-  test('Mihai: no plan, LAST TIME, SIDE QUEST, saveTodayAsDay', () async {
+  test('Mihai: no plan, SIDE QUEST, saveTodayAsDay', () async {
     final sim = await Sim.create('cablemancer', 'sweat');
     var s = sim.s;
-    s.setPlanAsked();
     s = sim.day(1);
     expect(s.questOptions, isEmpty);
-    expect(s.lastDayQuest, isNull);
     openSideQuest(s);
     expect(s.todayIds.length, daySize(2));
     sim.sets(s.todayIds, 2);
     s = sim.day(3);
     expect(s.started, isFalse);
-    expect(s.cardKey, LogStore.lastKey); // no plan: HOME opens on LAST TIME
-    final last = s.lastDayQuest;
-    expect(last, isNotNull);
-    s.openCard(LogStore.lastKey);
-    expect(s.todayIds.length, last!.moves.length);
+    expect(s.cardKey, LogStore.freeKey); // no plan: HOME opens on the empty first day
+    expect(s.todayIds, isEmpty);
     // Save as a day: creates a plan.
+    openSideQuest(s);
     sim.sets(s.todayIds, 1);
-    expect(s.openSession!.from?.kind, 'last');
     final d = s.saveTodayAsDay('full');
     expect(d, isNotNull);
     expect(s.plan!.days.length, 1);
@@ -226,7 +220,7 @@ void main() {
   });
 
   group('Edge', () {
-    test('user from before plans: no crash, LAST TIME works', () async {
+    test('user from before plans: no crash, the empty first day opens', () async {
       final sim = await Sim.create('bruiser', 'warmup');
       var s = sim.s;
       sim.sets(s.sideQuest, 2);
@@ -236,15 +230,12 @@ void main() {
       expect(sim.prefs.containsKey('quest_days_v1'), isFalse);
       s = sim.day(5);
       expect(s.plan, isNull);
-      expect(s.planAsked, isFalse);
       expect(s.nextPlanDay, isNull);
       expect(s.questOptions, isEmpty);
       expect(s.questToday, isNull);
-      expect(s.lastDayQuest, isNotNull);
       expect(s.started, isFalse);
-      expect(s.cardKey, LogStore.lastKey);
-      s.openCard(LogStore.lastKey);
-      expect(s.todayIds, isNotEmpty);
+      expect(s.cardKey, LogStore.freeKey);
+      expect(s.todayIds, isEmpty);
       expect(() => s.backupJson(), returnsNormally);
     });
 
@@ -321,8 +312,6 @@ void main() {
       expect(s.todayIds, isNotEmpty);
       s = sim.day(3);
       expect(s.plan, isNull);
-      expect(s.lastDayQuest, isNotNull);
-      expect(s.lastDayQuest!.label, isNotEmpty);
       openSideQuest(s);
       sim.sets(s.todayIds, 1);
       expect(s.saveTodayAsDay('push'), isNotNull);

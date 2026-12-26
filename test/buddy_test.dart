@@ -87,12 +87,6 @@ void main() {
     test('another day open says which day is today', () {
       same(hubFacts(HubDay.other, name: 'PUSH', today: 'LEGS', moves: 4).first, 'buddy.hub.other', {'today': 'LEGS', 'day': 'PUSH'});
     });
-    test('no plan and no history: the no-plan line', () {
-      same(hubFacts(HubDay.noPlan).single, 'buddy.hub.noPlan', const <String, Object>{});
-    });
-    test('LAST TIME with no plan: no day is today', () {
-      expect(hubFacts(HubDay.last, name: 'PUSH', moves: 4, daysAgo: 2).first.key, 'buddy.hub.dayLast');
-    });
     test('the next facts: the day, the sets of last time, the top set per move', () {
       final facts = hubFacts(HubDay.today, name: 'LEGS', moves: 2, daysAgo: 8, lastSets: 14, tops: [
         (name: 'Back Squat', set: const SetLog(kg: 100, reps: 5)),
@@ -115,8 +109,6 @@ void main() {
     test('HISTORY on HOME: the count and the last workout, or none yet', () {
       same(hubHistory(day: 'LEGS', count: 3, date: '5 Dec', sets: 14), 'buddy.hub.history', {'day': 'LEGS', 'times': 3, 'date': '5 Dec', 'count': 14});
       same(hubHistory(day: 'LEGS', count: 0), 'buddy.hub.historyNone', {'day': 'LEGS'});
-      same(hubHistory(count: 12, date: '5 Dec', sets: 9), 'buddy.hub.historyAll', {'times': 12, 'date': '5 Dec', 'count': 9});
-      same(hubHistory(count: 0), 'buddy.hub.historyEmpty', const <String, Object>{});
     });
   });
 

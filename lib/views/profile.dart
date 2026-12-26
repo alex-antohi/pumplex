@@ -33,8 +33,6 @@ class SessionsCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Shout(t('sessions.title'), color: p.accentText(p.violet), size: 14),
-            const SizedBox(height: 8),
             if (sessions.isEmpty)
               Terminal([t('sessions.empty1')])
             else
@@ -123,8 +121,6 @@ class SessionDetail extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Shout(t('session.title'), color: p.accentText(p.violet), size: 14),
-            const SizedBox(height: 8),
             SessionPage(
               session: session,
               xp: store.xpOfSession(session),

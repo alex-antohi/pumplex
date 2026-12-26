@@ -321,16 +321,12 @@ class SessionExercise {
 }
 
 /// What a session was started from (D151, docs/data-schema.md §7.2): a plan
-/// day, the LAST TIME AGAIN card (a past session) or the picked moves.
-/// CANCEL shows the same card again; NEXT UP, KEEP and SAVE AS read
-/// [planDayId].
+/// day or the picked moves. `last` (a past session repeated) is only in
+/// workouts saved by older versions.
 class SessionFrom {
   const SessionFrom.plan(String this.planDayId)
       : kind = 'plan',
         sessionId = null;
-  const SessionFrom.last(String this.sessionId)
-      : kind = 'last',
-        planDayId = null;
   const SessionFrom.picked()
       : kind = 'picked',
         planDayId = null,

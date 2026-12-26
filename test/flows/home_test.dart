@@ -51,16 +51,14 @@ void main() {
       expect(t.widget<BrutalButton>(k('complete-quest')).onTap, isNull, reason: 'FINISH is greyed and off before the first set (D692)');
     });
 
-    testWidgets('with no plan but a past workout: LAST TIME with its exercises and last values', (t) async {
+    testWidgets('with no plan but a past workout: the empty first day, no old exercises', (t) async {
       final p = await phone(t);
       pastWorkout(p, {bench: 1, curl: 1}, kg: 47.5);
       await p.open();
-      expect(dayTitle(t), 'LAST TIME');
-      expect(cardName(t), nameOf(bench));
-      expect(find.textContaining('47.5'), findsWidgets);
-      await logSet(t);
-      expect(p.store.started, isTrue, reason: '1 swipe (D375, D506)');
-      expect(p.store.openSession!.exercises.single.log.first.kg, 47.5);
+      expect(dayTitle(t), 'DAY 1');
+      expect(k('today-empty-card'), findsOneWidget);
+      expect(find.textContaining('47.5'), findsNothing);
+      expect(p.store.history, hasLength(1), reason: 'the workout stays in the history');
     });
 
     testWidgets('with no plan and no history: an empty card with ADD EXERCISE', (t) async {
@@ -72,15 +70,6 @@ void main() {
       expect(p.savedWorkoutOpen, isFalse);
     });
 
-    testWidgets('with no plan and no history BUILD A PLAN FOR ME is in the Menu, not on the empty card (D389, ticket 11)', (t) async {
-      final p = await phone(t);
-      await p.open();
-      expect(k('today-build-plan'), findsNothing);
-      expect(find.text('BUILD A PLAN FOR ME'), findsNothing);
-      await tapKey(t, 'menu-open');
-      expect(k('menu-build-plan'), findsOneWidget);
-      expect(find.text('BUILD A PLAN FOR ME'), findsOneWidget);
-    });
   });
 
   group('the first LOG SET starts the workout (D374)', () {

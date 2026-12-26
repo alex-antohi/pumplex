@@ -50,15 +50,14 @@ import 'workout_layout.dart' show chipGap, chipHeaderGap, chipLineGap;
 bool forgeShown = false;
 
 /// Opens the FORGE page over CHALK, starting from the chalk [words].
-/// [onPick] set (CHALK for a plan day): the forged move goes to it, not to
-/// Today. Returns whether an exercise was forged, however the page closed:
+/// Returns whether an exercise was forged, however the page closed:
 /// CHALK then closes too (D385).
-Future<bool> showForge(NavigatorState nav, LogStore store, Set<String> words, {ValueChanged<String>? onPick}) async {
+Future<bool> showForge(NavigatorState nav, LogStore store, Set<String> words) async {
   var forged = false;
   // No second scrim: it reads as a page of CHALK, not a sheet over it (D425).
   await showBrutalSheet(
       nav.context,
-      (_) => ForgeScreen(store: store, words: words, onPick: onPick, onForged: () => forged = true),
+      (_) => ForgeScreen(store: store, words: words, onForged: () => forged = true),
       barrierColor: Colors.transparent);
   return forged;
 }
@@ -81,15 +80,13 @@ const kRevealStay = Duration(seconds: 3);
 String _partOf(String muscle) => (bodyParts.where((b) => b.muscles.contains(muscle)).firstOrNull ?? bodyParts.first).id;
 
 class ForgeScreen extends StatefulWidget {
-  const ForgeScreen({super.key, required this.store, required this.words, this.edit, this.onPick, this.onForged});
+  const ForgeScreen({super.key, required this.store, required this.words, this.edit, this.onForged});
 
   final LogStore store;
   final Set<String> words;
 
   /// The forged move edited (D78); null: a new forge.
   final ForgedMove? edit;
-  /// Gets the new move's id in place of Today (CHALK for a plan day).
-  final ValueChanged<String>? onPick;
 
   /// FORGE IT saved a new exercise.
   final VoidCallback? onForged;
@@ -199,8 +196,7 @@ class _ForgeScreenState extends State<ForgeScreen> {
     }
     // Saved before the hammer falls, so a skip or a locked phone loses
     // nothing. Every new forge gets the ANVIL reveal (D83).
-    final move = widget.store.forge(_wordsToKeep, _body.$2, _nickOrNull, typed: _typedWords['move'], toToday: widget.onPick == null);
-    widget.onPick?.call(move.id);
+    final move = widget.store.forge(_wordsToKeep, _body.$2, _nickOrNull, typed: _typedWords['move']);
     widget.onForged?.call();
     setState(() {
       _typing = null;

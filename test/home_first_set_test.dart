@@ -18,6 +18,7 @@ import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'flows/support.dart' show deleteSet;
 import 'swipe_log.dart';
+import 'fixtures/plan_days.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -63,7 +64,7 @@ void main() {
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
     now = DateTime(2026, 11, 21, 10);
-    SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson()), LogStore.planAskedKey: true});
+    SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
     prefs = await SharedPreferences.getInstance();
     var store = LogStore(prefs, clock: () => now);
     if (plan) {
@@ -125,20 +126,9 @@ void main() {
     expect(_k('complete-quest'), findsOneWidget);
   });
 
-  testWidgets('no plan, a past workout: LAST TIME opens with its values; 1 tap logs it', (t) async {
-    final store = await open(t, plan: false, past: true);
-    expect(_text(t, 'day-title'), 'LAST TIME');
-    final id = store.todayIds.single;
-    expect(store.nextSetLog(id).kg, 40);
-    await swipeLog(t, settle: false); // one swipe: history gives the reps
-    await _frames(t);
-    expect(store.openSession!.from?.kind, 'last');
-    expect(store.setLogs(id).single.kg, 40);
-  });
-
   testWidgets('no plan, no workouts: an empty card with ADD EXERCISE, no BUILD A PLAN on it, no rows', (t) async {
     final store = await open(t, plan: false);
-    expect(_text(t, 'day-title'), 'NO PLAN');
+    expect(_text(t, 'day-title'), 'DAY 1');
     expect(_k('today-open-chalk'), findsOneWidget);
     expect(_k('today-build-plan'), findsNothing);
     expect(_k('day-sq-new'), findsNothing);

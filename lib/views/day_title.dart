@@ -1,5 +1,5 @@
 // The day title row of the Home (D474, D475): the day's name and progress,
-// whose tap opens the DAY sheet, and one square for each day page.
+// whose tap edits it, and one square for each day page.
 
 import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
@@ -20,12 +20,9 @@ import 'lift.dart' show LiftGrip, LiftHandle, LiftKind;
 String dayPageName(LogStore store, String key) {
   final d = store.plan?.dayById(key);
   if (d != null) return planDayLabel(d, store.plan);
-  return t(switch (key) {
-    LogStore.lastKey => 'today.quest.last',
-    // The + page of a plan is REORDER DAYS (owner, 17 Dec 2026).
-    LogStore.newKey => (store.plan?.days.isNotEmpty ?? false) ? 'day.reorder' : 'dialogue.new',
-    _ => 'today.quest.noPlan',
-  });
+  if (key == LogStore.newKey) return t('day.reorder'); // owner, 17 Dec 2026
+  // The empty first day has the name it gets with its first exercise.
+  return t('plan.dayN', {'n': (store.plan?.days.length ?? 0) + 1});
 }
 
 /// The name of the open day, in capitals: the plan day's, else the kind of
@@ -42,28 +39,22 @@ String openDayName(LogStore store) {
   return name.toUpperCase();
 }
 
-/// The pages that have a square (D475): the plan days in plan order, then
-/// + NEW WORKOUT; with no plan LAST TIME and
-/// + NEW WORKOUT, and none for the empty card alone.
-List<String> daySquares(LogStore store) {
-  final plan = store.plan;
-  if (plan == null) return store.dayPages.length > 1 ? store.dayPages : const [];
-  return [for (final d in plan.days) d.id, LogStore.newKey];
-}
+/// The pages that have a square (D475): the plan days in plan order, then the
+/// + page; none with no plan.
+List<String> daySquares(LogStore store) => store.plan == null ? const [] : store.dayPages;
 
 /// The start of the day squares window (in squares) that keeps the page
 /// position [fill] in view among [whole] squares (D532, 7 at most).
 double squareWindow(double start, double fill, {int whole = 7}) => start.clamp(fill - (whole - 1), fill).toDouble();
 
 /// The 44 dp row between the scene and the list (D474): the day's name and
-/// progress on the left, a tap on them gives [onName] (null: off), and the
+/// progress on the left, a tap on them edits the name ([onRename]), and the
 /// day squares on the right, a tap on one gives [onSquare] its page. From the
 /// first set the squares only show (D448).
 class DayTitleRow extends StatelessWidget {
   const DayTitleRow({
     super.key,
     required this.store,
-    required this.onName,
     this.onRename,
     required this.onSquare,
     this.position,
@@ -74,10 +65,9 @@ class DayTitleRow extends StatelessWidget {
   });
 
   final LogStore store;
-  final VoidCallback? onName;
 
   /// A tap on the name of a plan day opens the app keyboard (owner, 17 Dec
-  /// 2026); OK saves; empty goes back to DAY n. Null: a tap does [onName].
+  /// 2026); OK saves; empty goes back to DAY n. Null: a tap does nothing.
   final ValueChanged<String>? onRename;
   final ValueChanged<String> onSquare;
 
@@ -224,24 +214,12 @@ class DayTitleRow extends StatelessWidget {
         child: Row(
           children: [
             Expanded(
-              child: Semantics(
-                key: const ValueKey('day-edit'),
-                container: true,
-                button: onName != null,
-                label: [name, if (onName != null) t('day.edit')].join(', '),
-                excludeSemantics: true,
-                onTap: onName,
-                customSemanticsActions: {
-                  if (onMoveEarlier case final up?) CustomSemanticsAction(label: t('day.moveEarlier')): up,
-                  if (onMoveLater case final down?) CustomSemanticsAction(label: t('day.moveLater')): down,
-                  if (onRemove case final remove?) CustomSemanticsAction(label: t('today.removeYes')): remove,
-                },
-                child: _NameField(
+              child: _NameField(
                   rename: onRename,
                   start: store.plan?.dayById(store.cardKey)?.name?.trim() ?? '',
                   hint: name,
                   builder: (context, editing, begin, field) {
-                    final tap = onRename == null ? onName : begin;
+                    final tap = onRename == null ? null : begin;
                     final box = GestureDetector(
                       behavior: HitTestBehavior.opaque,
                       onTap: editing ? null : tap,
@@ -271,10 +249,22 @@ class DayTitleRow extends StatelessWidget {
                         ),
                       ),
                     );
-                    return editing ? box : _lift(box);
+                    return Semantics(
+                      key: const ValueKey('day-edit'),
+                      container: true,
+                      button: tap != null,
+                      label: [name, if (tap != null) t('day.edit')].join(', '),
+                      excludeSemantics: true,
+                      onTap: tap,
+                      customSemanticsActions: {
+                        if (onMoveEarlier case final up?) CustomSemanticsAction(label: t('day.moveEarlier')): up,
+                        if (onMoveLater case final down?) CustomSemanticsAction(label: t('day.moveLater')): down,
+                        if (onRemove case final remove?) CustomSemanticsAction(label: t('today.removeYes')): remove,
+                      },
+                      child: editing ? box : _lift(box),
+                    );
                   },
                 ),
-              ),
             ),
             const SizedBox(width: 6),
             if (squares.isNotEmpty)

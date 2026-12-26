@@ -36,9 +36,8 @@ it is not on main yet. See [[launch-cut-lessons]].
 
 ## Side effects
 
-- "My gear" has no control in the picker. The gear rack shows only in BUILD A PLAN when no tool is lit,
+- "My gear" has no control in the picker. Until 26 Dec 2026 the gear rack showed only in BUILD A PLAN when no tool was lit; it is gone ([[plan-builder-removed-lessons]]),
   so the gear is the class gear.
-- No control sets a focus for the plan builder.
 
 ## Open
 

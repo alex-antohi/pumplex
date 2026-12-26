@@ -43,7 +43,7 @@ void main() {
     t.view.devicePixelRatio = 3;
     addTearDown(t.view.reset);
     var now = DateTime(2026, 11, 20, 10);
-    SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson()), LogStore.planAskedKey: true});
+    SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => now);
     if (past) {
       store.addSet(store.variantFor(store.chalkCards(const {}).first).id);
@@ -101,16 +101,17 @@ void main() {
     expect(_k('area-card'), findsNothing);
   });
 
-  testWidgets('WORKOUTS: PAST WORKOUTS, a row opens one read only, the tab and phone back show the list', (t) async {
+  testWidgets('WORKOUTS: the list with no heading, a row opens one read only, the tab and phone back show the list', (t) async {
     final store = await open(t, past: true);
     final id = store.history.first.id;
     await _tap(t, 'top-level');
     await _tap(t, 'level-menu-profile');
     await _tap(t, 'editor-tab-2');
-    expect(find.text('PAST WORKOUTS'), findsOneWidget);
+    expect(_k('profile-sessions'), findsOneWidget);
+    expect(find.text('PAST WORKOUTS'), findsNothing);
     await _tap(t, 'session-row-$id');
     expect(_k('session-detail'), findsOneWidget);
-    expect(find.text('WORKOUT'), findsOneWidget);
+    expect(find.text('WORKOUT'), findsNothing);
     expect(_k('editor-tab-0'), findsOneWidget, reason: 'the tabs stay on top');
     await _tap(t, 'editor-tab-2');
     expect(_k('profile-sessions'), findsOneWidget);

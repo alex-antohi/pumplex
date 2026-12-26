@@ -116,18 +116,18 @@ void main() {
           final r = _r(t, k);
           expect(view.contains(r.topLeft) && view.contains(r.bottomRight), isTrue, reason: '$k $r in $view');
         }
-        // The sliders and NEED A PLAN? are on screen without a scroll at text 1.0.
+        // The sliders are on screen without a scroll at text 1.0.
         if (!ro) {
-          for (final k in ['slider-HEIGHT', 'slider-WEIGHT', 'slider-MUSCLE', 'need-plan-yes', 'need-plan-no']) {
+          for (final k in ['slider-HEIGHT', 'slider-WEIGHT', 'slider-MUSCLE']) {
             final r = _r(t, k);
             expect(r.bottom, lessThanOrEqualTo(go.top), reason: '$k $r above $go');
             expect(r.top, greaterThanOrEqualTo(dots.bottom), reason: k);
           }
         } else {
           // Scrolled or not, a slider is in reach.
-          await t.ensureVisible(find.byKey(const ValueKey('need-plan-no')));
+          await t.ensureVisible(find.byKey(const ValueKey('slider-MUSCLE')));
           await _frames(t, 4);
-          expect(_r(t, 'need-plan-no').bottom, lessThanOrEqualTo(go.top + 0.5));
+          expect(_r(t, 'slider-MUSCLE').bottom, lessThanOrEqualTo(go.top + 0.5));
         }
         // ignore: avoid_print
         print('$name: stage ${setup.stage}, scale ${spriteGeometry(setup.stage.size, setup.character.height).scale}, LET\'S GO!!! $go');
@@ -173,7 +173,7 @@ void main() {
     }
   });
 
-  test('setupStage without buttons (the profile LIFTER tab): the lifter gets the room of NEED A PLAN? and the bar', () {
+  test('setupStage without buttons (the profile LIFTER tab): the lifter gets the room of the bar', () {
     double scale(Rect r) => spriteGeometry(r.size, 0).scale;
     final withButtons = setupStage(const Size(360, 600), bottomInset: 48);
     final without = setupStage(const Size(360, 600), bottomInset: 48, buttons: false);
@@ -182,14 +182,14 @@ void main() {
     expect(scale(setupStage(const Size(360, 300), bottomInset: 48, textScale: 1.6, buttons: false)), 2);
   });
 
-  // The panel constants of [setupStage]: the sliders and NEED A PLAN?, from the dots to LET'S GO!!!.
+  // The panel constants of [setupStage]: the sliders, from the dots to LET'S GO!!!.
   for (final text in [1.0, 1.15, 1.3, 1.6]) {
     testWidgets('the setup panel at text $text is what setupStage counts', (t) async {
       _phone(t, 360, 1600, text: text);
       await _openSetup(t);
       final dots = _r(t, 'class-dot-${gameClasses.first.id}');
-      // From the dots to the bottom of the NEED A PLAN? buttons and their 4 dp of padding.
-      final panel = _r(t, 'need-plan-yes').bottom + 4 - dots.bottom;
+      // From the dots to the bottom of the last slider and its 4 dp of padding.
+      final panel = _r(t, 'slider-MUSCLE').bottom + 4 - dots.bottom;
       final counted = setupPanelHeight(text);
       // ignore: avoid_print
       print('text $text: panel $panel, counted $counted');
@@ -206,7 +206,7 @@ void main() {
       await _openEdit(t, const Character());
       final dots = _r(t, 'class-dot-${gameClasses.first.id}');
       final panel = _r(t, 'slider-MUSCLE').bottom + 4 - dots.bottom;
-      final counted = setupPanelHeight(text, buttons: false);
+      final counted = setupPanelHeight(text);
       // ignore: avoid_print
       print('text $text edit: panel $panel, counted $counted');
       expect(counted, greaterThanOrEqualTo(panel - 1e-9));
@@ -220,7 +220,7 @@ void main() {
   for (final h in const [780.0, 791.0]) {
     for (final ro in const [false, true]) {
       final text = ro ? 1.6 : 1.0;
-      testWidgets('360 x $h dp, ${ro ? 'RO' : 'EN'} text $text: the LIFTER tab fits the sheet, no NEED A PLAN?, no LET\'S GO!!!', (t) async {
+      testWidgets('360 x $h dp, ${ro ? 'RO' : 'EN'} text $text: the LIFTER tab fits the sheet, no LET\'S GO!!!', (t) async {
         _phone(t, 360, h, text: text, nav: 48);
         if (ro) {
           final files = {for (final l in I18n.languages) l: File(I18n.asset(l)).readAsStringSync()};
@@ -240,7 +240,6 @@ void main() {
             expect(r.bottom, lessThanOrEqualTo(sheet.bottom - 48), reason: '$k $r: no scroll at EN 1.0');
           }
         }
-        expect(find.byKey(const ValueKey('need-plan-yes')), findsNothing);
         expect(find.text(I18n.instance.t('nav.go')), findsNothing);
         expect(t.takeException(), isNull);
       });

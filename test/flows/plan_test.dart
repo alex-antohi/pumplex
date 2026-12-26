@@ -6,7 +6,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:gym_app/game/plan.dart';
-import 'package:gym_app/store.dart';
 
 import 'support.dart';
 
@@ -31,7 +30,7 @@ Future<String> addFromChalk(WidgetTester t) async {
 /// Closes CHALK (or any sheet) with the phone back.
 Future<void> closeSheet(WidgetTester t) => phoneBack(t);
 
-/// The DAY sheet: the pencil on the day line (D390).
+/// The edit of the day name (D390).
 Future<void> openDaySheet(WidgetTester t) => tapKey(t, 'day-edit');
 
 /// The + NEW WORKOUT page (D455).
@@ -151,7 +150,6 @@ void main() {
       expect(find.text('MOVE EARLIER'), findsNothing);
       expect(find.text('MOVE LATER'), findsNothing);
       expect(find.text('REMOVE DAY'), findsNothing);
-      expect(find.text('SAVE AS PLAN DAY'), findsNothing);
     });
 
     testWidgets('a drop on the trash asks first (D480, D663)', (t) async {
@@ -172,20 +170,6 @@ void main() {
       expect(p.store.openSession!.totalSets, 1);
     });
 
-    testWidgets('a one-off card offers only SAVE AS PLAN DAY, also during a workout', (t) async {
-      final p = await phone(t, plan: threeDays());
-      p.store.openCard(LogStore.freeKey);
-      p.store.addToToday(curl);
-      await p.show();
-      await logSet(t);
-      await openDaySheet(t);
-      expect(find.text('SAVE AS PLAN DAY'), findsOneWidget);
-      expect(find.text('REMOVE DAY'), findsNothing);
-      await tapText(t, 'SAVE AS PLAN DAY');
-      expect(p.store.plan!.days.length, 4);
-      expect(p.store.plan!.days.last.exercises, [curl]);
-      expect(p.store.openSession!.totalSets, 1);
-    });
   });
 
   group('+ NEW WORKOUT (D455, D391)', () {
@@ -202,54 +186,17 @@ void main() {
       expect(p.store.plan!.days.last.exercises, [id]);
     });
 
-    testWidgets('a REMOVE on a LAST TIME card makes DAY 1, and the workout is of that day (D470)', (t) async {
-      final p = await phone(t);
-      pastWorkout(p, {squat: 1, curl: 1});
-      await p.open();
-      await removeExercise(t);
-      await logSet(t);
-      await finishAndSave(t);
-      final day = p.store.plan!.days.single;
-      expect(day.exercises, [curl]);
-      expect(p.store.history.first.from!.planDayId, day.id);
-      expect(p.store.history.first.exercises.single.exerciseId, curl);
-    });
   });
 
-  group('no plan: BUILD A PLAN FOR ME in the Menu (D389, D432, ticket 11)', () {
-    testWidgets('BUILD A PLAN FOR ME makes days with exercises and opens the first', (t) async {
-      final p = await phone(t, extra: {LogStore.myGearKey: '{}'});
-      await p.open();
-      await tapKey(t, 'menu-open');
-      await tapKey(t, 'menu-build-plan');
-      expect(p.store.plan, isNotNull);
-      expect(dayTitle(t), dayName(p, p.store.plan!.days.first.id));
-      expect(inOpen('set-row-0'), findsOneWidget);
-      expect(find.textContaining('REPLACE YOUR PLAN'), findsNothing);
-    });
-
-    testWidgets('with no gear set the GEAR rack opens first', (t) async {
-      final p = await phone(t,
-          profile: paladin, extra: {LogStore.myGearKey: '{"added":[],"removed":["barbell","ezbar","dumbbell","kettlebell","bodyweight"]}'});
-      await p.open();
-      await tapKey(t, 'menu-open');
-      await tapKey(t, 'menu-build-plan');
-      expect(k('chalk-gear-rack'), findsOneWidget);
-    });
-
-    testWidgets('after removing every day, BUILD A PLAN FOR ME asks no replace question', (t) async {
-      final p = await phone(t, plan: Plan([threeDays().days.first]));
-      await p.open();
-      await dropDayOnTrash(t);
-      await tapText(t, 'REMOVE');
-      expect(p.store.plan, isNull);
-      expect(k('day-sheet'), findsNothing);
-      expect(k('today-build-plan'), findsNothing);
-      await tapKey(t, 'menu-open');
-      await tapKey(t, 'menu-build-plan');
-      expect(find.textContaining('REPLACE YOUR PLAN'), findsNothing);
-      expect(p.store.plan != null || k('chalk-gear-rack').evaluate().isNotEmpty, isTrue);
-    });
+  testWidgets('removing every day leaves no plan and the empty first day; the app builds none', (t) async {
+    final p = await phone(t, plan: Plan([threeDays().days.first]));
+    await p.open();
+    await dropDayOnTrash(t);
+    await tapText(t, 'REMOVE');
+    expect(p.store.plan, isNull);
+    expect(k('day-sheet'), findsNothing);
+    expect(k('today-empty-card'), findsOneWidget);
+    expect(dayTitle(t), 'DAY 1');
   });
 
   group('8 and more plan days (D531)', () {
@@ -277,19 +224,6 @@ void main() {
       await p.open();
       await swipeToNew(t);
       expect(bubble(t), isNot(contains('PLAN IS FULL')));
-    });
-
-    // At 8+ days the squares overflow the row and cover the DAY button until
-    // ticket 06; 12 saves in a row are in test/plan_test.dart.
-    testWidgets('SAVE AS PLAN DAY adds a day; no PLAN IS FULL', (t) async {
-      final p = await phone(t, plan: Plan(eightDays().days.take(4).toList()));
-      p.store.openCard(LogStore.freeKey);
-      p.store.addToToday(curl);
-      await p.show();
-      await openDaySheet(t);
-      await tapText(t, 'SAVE AS PLAN DAY');
-      expect(p.store.plan!.days.length, 5);
-      expect(find.textContaining('PLAN IS FULL'), findsNothing);
     });
   });
 

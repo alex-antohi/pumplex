@@ -227,10 +227,12 @@ void main() {
     final handle = t.ensureSemantics();
     final store = await open(t, sets: 1);
     expect(find.bySemanticsLabel('CANCEL'), findsNothing);
+    store.saveTodayAsDay(null); // only a plan day has a name to edit
+    await _frames(t, 4);
     final n = store.todayIds.length;
     // The name: the day and what a tap does; no count (owner, 16 Dec 2026).
     final day = t.widget<Text>(find.byKey(const ValueKey('day-title'))).data!;
-    expect(find.bySemanticsLabel(RegExp('^${RegExp.escape(day)}, ')), findsOneWidget);
+    expect(find.bySemanticsLabel('$day, Edit day'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('^${RegExp.escape(day)}, 1/$n')), findsNothing);
     await t.ensureVisible(find.byKey(const ValueKey('complete-quest')));
     await _frames(t, 4);

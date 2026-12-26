@@ -63,11 +63,11 @@ void main() {
     expect(k('creator-head'), findsOneWidget, reason: 'opens on LIFTER again');
   });
 
-  testWidgets('WORKOUTS lists PAST WORKOUTS; a row opens one, read only; the tab goes to the list (D395, D397)',
+  testWidgets('WORKOUTS lists the past workouts with no heading; a row opens one, read only; the tab goes to the list (D395, D397)',
       (t) async {
     final p = await onProfile(t);
     await tapText(t, 'WORKOUTS');
-    expect(find.textContaining('PAST WORKOUTS'), findsOneWidget);
+    expect(find.textContaining('PAST WORKOUTS'), findsNothing);
     expect(kPrefix('session-row-'), findsOneWidget);
     await tapOn(t, kPrefix('session-row-'));
     expect(k('session-detail'), findsOneWidget);

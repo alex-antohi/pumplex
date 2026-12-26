@@ -15,7 +15,6 @@ import 'game/plan.dart';
 import 'game/reward_ladder.dart';
 import 'game/rules.dart';
 import 'i18n.dart' show I18n;
-import 'labels.dart' show planDayLabel, planKindLabel;
 import 'sound.dart';
 
 /// Everything the app remembers, on the phone only (shared_preferences).
@@ -319,8 +318,6 @@ class LogStore extends ChangeNotifier {
   /// variant), not the card.
   Set<String> get favorites => Set.unmodifiable(_favorites);
 
-  bool isFavorite(String exerciseId) => _favorites.contains(exerciseId);
-
   void toggleFavorite(String exerciseId) {
     if (!_favorites.remove(exerciseId)) _favorites.add(exerciseId);
     _prefs.setString(favoritesKey, jsonEncode(_favorites.toList()));
@@ -372,7 +369,7 @@ class LogStore extends ChangeNotifier {
   /// minus their removes. The class's tools first. A hint, never a filter.
   List<String> get litTools => _gear.lit(gameClass.id);
 
-  /// A long-press on [tool] in the gear rack: a lit tool goes out, a dim one is lit.
+  /// Puts [tool] out when it is lit, else lights it. No screen calls it (26 Dec 2026).
   void toggleGear(String tool) {
     _gear = _gear.toggle(gameClass.id, tool);
     _prefs.setString(myGearKey, jsonEncode(_gear.toJson()));
@@ -406,39 +403,6 @@ class LogStore extends ChangeNotifier {
     if (_prefs.getString(pickedCardKey) != key) _prefs.setString(pickedCardKey, key);
   }
 
-  /// The CHALK picker's two folds, open or closed: `{"vibe":bool,"move":bool}`.
-  /// Null until the lifter taps a header; then it wins over the difficulty
-  /// default. UI state only: not in the backup.
-  static const chalkFoldsKey = 'chalk_folds_v1';
-  ({bool vibe, bool move})? get chalkFolds {
-    final raw = _prefs.getString(chalkFoldsKey);
-    if (raw == null) return null;
-    try {
-      final j = jsonDecode(raw);
-      if (j is Map && j['vibe'] is bool && j['move'] is bool) return (vibe: j['vibe'] as bool, move: j['move'] as bool);
-    } catch (_) {}
-    return null;
-  }
-
-  void setChalkFolds({required bool vibe, required bool move}) =>
-      _prefs.setString(chalkFoldsKey, jsonEncode({'vibe': vibe, 'move': move}));
-
-  /// The move ids the lifter removed from the CHALK move tiles (a JSON list).
-  /// Empty until a tile is removed. UI state only: not in the backup.
-  static const chalkHiddenMovesKey = 'chalk_hidden_moves_v1';
-  Set<String> get chalkHiddenMoves {
-    final raw = _prefs.getString(chalkHiddenMovesKey);
-    if (raw == null) return const {};
-    try {
-      final j = jsonDecode(raw);
-      if (j is List) return {for (final e in j) if (e is String) e};
-    } catch (_) {}
-    return const {};
-  }
-
-  void setChalkHiddenMoves(Set<String> ids) => _prefs.setString(chalkHiddenMovesKey, jsonEncode(ids.toList()..sort()));
-
-
   /// The CHALK line (D72): the words picked in the search, one per row
   /// (`<row>.<id>`, lib/game/chalk.dart). While it has words, the cards are
   /// the search results over ALL exercises (no class, no filters). In
@@ -462,7 +426,7 @@ class LogStore extends ChangeNotifier {
   /// Forge a move from the chalk [words]: it joins the exercise list, and
   /// the workout shows it (the chalk line becomes its words).
   /// A [typed] move word (D83) takes the place of the MOVE word.
-  /// [toToday] false (CHALK for a plan day): the move does not join Today.
+  /// [toToday] false: the move does not join Today.
   ForgedMove forge(Set<String> words, String muscle, String? nickname, {String? typed, bool toToday = true}) {
     var n = _forged.length + 1;
     while (exerciseCatalog.byId.containsKey('custom_$n')) {
@@ -518,13 +482,6 @@ class LogStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// The sets logged in the app: of every saved session and the open one
-  /// (D512). Below 3, a newly opened set nudges.
-  int get setsInApp => [..._sessions.values, ?_open].fold(0, (a, s) => a + s.totalSets);
-
-  /// How many workouts are saved: it changes when a workout ends.
-  int get savedCount => _sessions.length;
-
   /// All the working sets of exercise [id], in every session (the open one too).
   int allSets(String id) => [..._sessions.values, ?_open]
       .expand((s) => s.exercises)
@@ -561,7 +518,7 @@ class LogStore extends ChangeNotifier {
     _forged.removeWhere((f) => f.id == id);
     _saveForged();
     if (pickedCard == id) _prefs.remove(pickedCardKey);
-    // LAST TIME and the plan day are read again. The empty card keeps its picks:
+    // The plan day is read again. The empty card keeps its picks:
     // they are not saved anywhere else (D455).
     if (cardKey != freeKey) _dropDraft();
     notifyListeners();
@@ -631,47 +588,36 @@ class LogStore extends ChangeNotifier {
 
   // ------------------------------------------------- the open card (D422)
 
-  /// The day pages that are no plan day: LAST TIME, the empty card (no plan,
-  /// no history) and + NEW WORKOUT.
-  static const lastKey = 'last', freeKey = 'free', newKey = 'new';
+  /// The pages that are no plan day: the empty first day (no plan; its first
+  /// exercise makes DAY 1) and the + page (REORDER DAYS).
+  static const freeKey = 'free', newKey = 'new';
 
   /// The card shown: the open session, else the draft (made on first use).
   Session get _shown => _card ??= _draftFor(_rowKey);
 
-  /// The page of the card shown: a plan day id, [lastKey], [freeKey] or
-  /// [newKey].
+  /// The page of the card shown: a plan day id, [freeKey] or [newKey].
   String get cardKey {
     if (_rowKey == newKey && !started) return newKey;
-    final from = _shown.from;
-    return from?.planDayId ?? (from?.kind == 'last' ? lastKey : freeKey);
+    return _shown.from?.planDayId ?? freeKey;
   }
 
   /// The day pages before the first set, left to right (D448, D485): the plan
-  /// days in plan order, or LAST TIME with no plan (D450), then + NEW WORKOUT.
-  /// With no plan and no history only the empty card. The Home opens on
-  /// today's page ([nextPlanDay]).
-  List<String> get dayPages => _plan != null
-      ? [for (final d in _plan!.days) d.id, newKey]
-      : lastDayQuest != null
-          ? const [lastKey, newKey]
-          : const [freeKey];
+  /// days in plan order, then the + page. With no plan only the empty first
+  /// day. The Home opens on today's page ([nextPlanDay]).
+  List<String> get dayPages => _plan != null ? [for (final d in _plan!.days) d.id, newKey] : const [freeKey];
 
-  /// The page HOME opens on: today's plan day, else LAST TIME (no plan),
-  /// else the empty card.
-  String get _openingKey => nextPlanDay?.id ?? (_plan == null && lastDayQuest != null ? lastKey : freeKey);
+  /// The page HOME opens on: today's plan day, else the empty first day.
+  String get _openingKey => nextPlanDay?.id ?? freeKey;
 
   /// A draft of page [key] (null: the opening one). A page that is gone
   /// gives the opening one.
   Session _draftFor(String? key) {
     final k = key ?? _openingKey;
     final day = _plan?.dayById(k);
-    final last = k == lastKey && _plan == null ? lastDayQuest : null; // D450
-    if (day == null && last == null && k != freeKey && k != newKey) return _draftFor(null);
+    if (day == null && k != freeKey && k != newKey) return _draftFor(null);
     final (from, moves) = day != null
         ? (SessionFrom.plan(day.id), questTemplate(day))
-        : last != null
-            ? (SessionFrom.last(last.id), [for (final m in last.moves) m.id])
-            : (const SessionFrom.picked(), const <String>[]);
+        : (const SessionFrom.picked(), const <String>[]);
     return Session(id: '', date: _today, from: from, moves: moves);
   }
 
@@ -680,9 +626,9 @@ class LogStore extends ChangeNotifier {
   /// own cards. A page that is gone has none.
   List<TodayEntry> cardsOf(String key) {
     if (key == cardKey) return _entriesOf(todayIds);
-    if (key != lastKey && _plan?.dayById(key) == null) return const [];
+    if (_plan?.dayById(key) == null) return const [];
     final draft = _draftFor(key);
-    return _entriesOf(draft.from?.planDayId == key || draft.from?.kind == 'last' ? draft.moves : const []);
+    return _entriesOf(draft.from?.planDayId == key ? draft.moves : const []);
   }
 
   /// + NEW WORKOUT with its first pick (D483): a new plan day at the end (a
@@ -737,19 +683,9 @@ class LogStore extends ChangeNotifier {
   void removePlanDay(String id) {
     final p = _plan;
     if (p == null) return;
-    if (cardKey == id) _rowKey = null;
+    // With no day left there is no + page either: the empty first day opens.
+    if (cardKey == id || p.days.every((d) => d.id == id)) _rowKey = null;
     setPlan(Plan([for (final d in p.days) if (d.id != id) d]));
-  }
-
-  /// BUILD A PLAN (D389): days from my gear, built fresh (D432), opened on
-  /// day 1. There is no focus: a focus saved by an older version
-  /// (`plan_focus_v1`) is not read (owner, 24 Dec 2026).
-  void buildFreshPlan() {
-    _rowKey = null;
-    setPlan(Plan(buildPlan(
-        classId: _profile?.classId ?? gameClass.id, difficulty: difficulty, fits: fitsMyGear)));
-    setPlanAsked();
-    if (_plan != null) openCard(_plan!.days.first.id);
   }
 
   /// Page [key]: its draft takes the place of the one shown (D422).
@@ -809,8 +745,8 @@ class LogStore extends ChangeNotifier {
     );
   }
 
-  /// The plan day the card was built from; null: a one-off or LAST TIME
-  /// card, or the day is gone.
+  /// The plan day the card was built from; null: the empty first
+  /// day, or the day is gone.
   PlanDay? get _cardDay => switch (_shown.from?.planDayId) { final id? => _plan?.dayById(id), _ => null };
 
   /// The cards an edit changes: the exercises of the card's plan day (D387),
@@ -1046,9 +982,6 @@ class LogStore extends ChangeNotifier {
   /// `after`; a new plan workout makes the cycle count from it again.
   static const todayPinKey = 'plan_today_pin_v1';
 
-  /// Set once the plan setup question was answered (yes or no).
-  static const planAskedKey = 'plan_asked_v1';
-
   Plan? _plan;
 
   /// The plan day ids the sessions were started from (the quest history).
@@ -1120,13 +1053,6 @@ class LogStore extends ChangeNotifier {
     _prefs.remove(todayPinKey);
     _savePlan();
     _dropDraft();
-    notifyListeners();
-  }
-
-  bool get planAsked => _prefs.getBool(planAskedKey) ?? false;
-
-  void setPlanAsked() {
-    _prefs.setBool(planAskedKey, true);
     notifyListeners();
   }
 
@@ -1225,23 +1151,8 @@ class LogStore extends ChangeNotifier {
     return buildFromPatterns(patterns, size: daySize(difficulty), difficulty: difficulty, fits: fitsMyGear);
   }
 
-  /// The date of the newest finished session with sets of plan day [id];
-  /// null: never done.
-  String? lastDateOfDay(String id) => history.where((s) => s.from?.planDayId == id).firstOrNull?.date;
-
-  /// LAST TIME AGAIN: the newest finished session with moves, its label
-  /// (its plan day's name or kind text when it had one, else the kind text
-  /// of [dayKindOf]) and kind.
-  ({String id, String date, String label, String kind, List<CatalogExercise> moves})? get lastDayQuest {
-    final s = history.where((s) => sessionMoves(s).isNotEmpty).firstOrNull;
-    if (s == null) return null;
-    final moves = sessionMoves(s);
-    final q = s.from?.planDayId == null ? null : _plan?.dayById(s.from!.planDayId!);
-    final kind = q?.kind ?? dayKindOf(moves);
-    return (id: s.id, date: s.date, label: q != null ? planDayLabel(q, _plan) : planKindLabel(kind), kind: kind, moves: moves);
-  }
-
-  /// SAVE AS PLAN DAY: a new plan day of [kind] with the workout's cards (a
+  /// The first exercise of the empty first day makes DAY 1: a new plan day of
+  /// [kind] with the workout's cards (a
   /// plan is made when there is none). An open workout is now started from
   /// it, else the new day's card opens. Null when the card is
   /// empty.
@@ -1319,12 +1230,6 @@ class LogStore extends ChangeNotifier {
     final next = s.copyWith(exercises: edit([...s.exercises]), setOrder: order);
     _put(mark ? next.copyWith(lastMarkAt: _now) : next, persist: persist);
     notifyListeners();
-  }
-
-  /// Saves the open session to disk: after a dial drag that edited a done
-  /// set with [setSetLog] `persist: false`.
-  void saveOpenSession() {
-    if (_open != null) _saveCard();
   }
 
   /// LOG SET: one more working set of exercise [id] on the open card; the

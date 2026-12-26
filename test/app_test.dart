@@ -194,14 +194,6 @@ void main() {
     for (final k in [for (final a in areas) 'area.${a.id}.name']) {
       expect(en.containsKey(k), isTrue, reason: k);
     }
-    for (final a in modifierAxes) {
-      expect(en['axis.${a.id}'], a.label);
-      expect(en['axis.${a.id}.none'], a.none);
-    }
-    // Every modifier value of the list has a chip text (D55, D69).
-    for (final v in {for (final e in exerciseCatalog.all) ...e.mods.values}) {
-      expect(en.containsKey('mod.$v'), isTrue, reason: v);
-    }
     for (final b in bodyParts) {
       expect(en['part.${b.id}'], b.name);
       for (final m in b.muscles) {
@@ -892,21 +884,18 @@ void main() {
 
   // -------------------------------------------------------------- widgets
 
-  testWidgets('language switch (D68, D539): LANGUAGE in the Menu, saved, every text changes', (t) async {
+  testWidgets('language switch (D68): 5 taps on the logo, saved, every text changes', (t) async {
     _phone(t);
     final (store, prefs) = await _store(setUp: true);
     I18n.instance.useJson(langFiles, prefs: prefs);
     addTearDown(() => I18n.instance.useJson(langFiles));
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('menu-open')));
+    for (var i = 0; i < 5; i++) {
+      await t.tap(find.byKey(const ValueKey('top-logo')));
+    }
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('menu-language')));
-    await _frames(t);
-    expect(find.text('LIMBA'), findsOneWidget);
     expect(prefs.getString(I18n.prefsKey), 'ro');
-    await t.binding.handlePopRoute(); // closes the Menu only
-    await _frames(t);
     await openProfileDoor(t);
     await _frames(t);
     expect(find.text(I18n.instance.t('body.height').toUpperCase()), findsOneWidget);
@@ -925,7 +914,7 @@ void main() {
     expect(prefs.getString('logs_v2'), _oldLogs);
   });
 
-  testWidgets('first launch: the one setup screen, live sprite, 2 taps to plan day 1', (t) async {
+  testWidgets('first launch: the one setup screen, live sprite, 1 tap to the empty day 1', (t) async {
     _phone(t);
     final pushes = _PushCounter();
     final (store, prefs) = await _store();
@@ -1006,9 +995,7 @@ void main() {
 
     expect(find.text('NEXT'), findsNothing);
     expect(find.text('NEXT: CLASS'), findsNothing);
-    // LET'S GO!!! waits for NEED A PLAN? (ticket 04).
-    expect(t.widget<BrutalButton>(find.byType(BrutalButton).last).onTap, isNull);
-    await t.tap(find.byKey(const ValueKey('need-plan-yes'))); await t.pump(const Duration(milliseconds: 400));
+    // LET'S GO!!! is on at once: setup asks no question.
     expect(t.widget<BrutalButton>(find.byType(BrutalButton).last).onTap, isNotNull);
 
     // The class (D46): swipe the lifter to change the class, both ways and
@@ -1056,13 +1043,13 @@ void main() {
     expect(saved.character,
         const Character(sex: 'female', height: 100, muscle: 100, hairStyle: 'mohawk')); // one swipe in the head editor
     expect((saved.classId, saved.difficultyId, saved.areaId, saved.schemaVersion), ('paladin', 'sweat', 'riptide', 1));
-    // The workout is home (D49). LET'S GO!!! built the plan (D402): HOME shows
-    // plan day 1 and nothing is started.
+    // The workout is home (D49). LET'S GO!!! builds no plan (owner, 26 Dec 2026):
+    // HOME shows the empty DAY 1 and nothing is started.
     expect(store.started, isFalse);
-    expect(store.plan!.days.length, 2); // Sweat: upper / lower
-    expect(store.cardKey, store.plan!.days.first.id);
-    expect(store.todayIds, store.plan!.days.first.exercises);
-    expect(t.widget<BrutalButton>(find.byKey(const ValueKey('complete-quest'))).onTap, isNull);
+    expect(store.plan, isNull);
+    expect(store.todayIds, isEmpty);
+    expect(find.byKey(const ValueKey('today-empty-card')), findsOneWidget);
+    expect(find.byKey(const ValueKey('complete-quest')), findsNothing);
     expect(find.byKey(const ValueKey('cancel-workout')), findsNothing);
     expect(find.textContaining('THIS WEEK'), findsNothing); // no streak (D34)
     expect(pushes.pushes, 1); // the home route only: no plan message
@@ -1298,7 +1285,7 @@ void main() {
     expect(find.byKey(const ValueKey('slider-HEIGHT')), findsOneWidget);
     expect(find.text('NEXT'), findsNothing);
     expect(find.byKey(const ValueKey('profile-lifter')), findsNothing); // no lifter card (D62)
-    // LIFTER is the setup screen without a card, NEED A PLAN? and LET'S GO!!!.
+    // LIFTER is the setup screen without a card and LET'S GO!!!.
     expect(find.byKey(const ValueKey('body-card')), findsNothing);
     expect(find.byKey(const ValueKey('class-swipe')), findsOneWidget);
     // The tabs are the only switch (D394).
@@ -1563,7 +1550,7 @@ void main() {
     ];
   }
 
-  testWidgets('past sessions: compact rows fill a 1080x2340 phone; BACK at the top, clear of the title and date', (t) async {
+  testWidgets('past sessions: compact rows fill a 1080x2340 phone; BACK at the top, clear of the list and the date', (t) async {
     for (final lang in ['en', 'ro']) {
       _phone(t);
       I18n.instance.useJson(langFiles, lang: lang);
@@ -1576,23 +1563,21 @@ void main() {
       final row = find.byKey(const ValueKey('session-row-2026-11-20'));
       expect(t.getRect(row).height, lessThan(52), reason: lang);
       expect(find.descendant(of: row, matching: find.text(lang == 'en' ? '2 EX · 5 SETS' : '2 EX · 5 SERII')), findsOneWidget);
-      // BACK: above the list title, inside the screen.
+      // BACK: above the list, inside the screen.
       final screen = t.view.physicalSize / t.view.devicePixelRatio;
       final back = t.getRect(find.byKey(const ValueKey('sheet-close')));
-      final title = t.getRect(find.text(t2(lang, 'sessions.title').toUpperCase()));
-      expect(back.bottom, lessThan(title.top), reason: lang);
+      final list = t.getRect(find.byKey(const ValueKey('profile-sessions')));
+      expect(back.bottom, lessThan(list.top), reason: lang);
       expect(back.right, lessThanOrEqualTo(screen.width), reason: lang);
       expect(back.top, greaterThanOrEqualTo(0));
-      // The day in full: BACK clear of its title and its date.
+      // The day in full: BACK clear of its date.
       await t.tap(row);
       await _frames(t);
       final dayBack = t.getRect(find.byKey(const ValueKey('sheet-close')));
       final detail = find.byKey(const ValueKey('session-detail'));
-      final dayTitle = t.getRect(find.descendant(of: detail, matching: find.text(t2(lang, 'session.title').toUpperCase())));
       final date = t.getRect(find.descendant(of: detail, matching: find.textContaining(shortDate(DateTime(2026, 11, 20)).toUpperCase())).first);
-      expect(dayBack.overlaps(dayTitle), isFalse, reason: lang);
       expect(dayBack.overlaps(date), isFalse, reason: lang);
-      expect(dayBack.bottom, lessThan(dayTitle.top), reason: lang);
+      expect(dayBack.bottom, lessThan(date.top), reason: lang);
       expect(t.takeException(), isNull, reason: lang);
       await t.pumpWidget(const SizedBox());
       t.view.reset();
@@ -1709,9 +1694,9 @@ void main() {
     expect(level, greaterThan(1));
     expect(find.byKey(const ValueKey('level-burst')), findsOneWidget);
     expect(find.text('LEVEL $level'), findsOneWidget);
-    // A line under it: a level-up line, or the new title on a title level (D96).
-    final sub = isTitleLevel(level) ? I18n.instance.t('level.newTitle', {'title': levelTitle(level)}) : levelUpLines[level % 5];
-    expect(find.text(sub.toUpperCase()), findsOneWidget);
+    // A line under it only when something new opens: the title on a title level (D96).
+    final title = I18n.instance.t('level.newTitle', {'title': levelTitle(level)}).toUpperCase();
+    expect(find.text(title), isTitleLevel(level) ? findsOneWidget : findsNothing);
     await _frames(t, 70);
     expect(find.byKey(const ValueKey('level-burst')), findsNothing);
     expect(find.byKey(const ValueKey('hub-gear')), findsNothing); // no gear (D38)

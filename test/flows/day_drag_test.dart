@@ -176,7 +176,6 @@ void main() {
       expect(t.getRect(k('day-today-word')).right, lessThan(t.getRect(k('day-today-box')).right), reason: 'at the right');
       expect(t.getRect(k('day-today-word')).left, greaterThan(t.getRect(k('day-today-box')).center.dx), reason: 'in the right half');
       expect(todayRow(t, p), p.store.nextPlanDay!.id);
-      expect(kPrefix('day-row-${LogStore.lastKey}'), findsNothing);
       expect(kPrefix('day-row-${LogStore.newKey}'), findsNothing);
       await release(t, h.thumb);
       expect(k('day-rows'), findsNothing);
@@ -345,7 +344,7 @@ void main() {
       final p = await twelve(t, 'd10');
       final h = await lift(t);
       await dragOnto(t, h, 8, later: false);
-      p.store.setPlanAsked(); // any change of the store rebuilds the Home
+      p.store.setChalk(const {}); // any change of the store rebuilds the Home
       await frames(t, 4);
       await release(t, h.thumb);
       await frames(t, 20);
@@ -460,16 +459,14 @@ void main() {
       expect(ids(p), ['d1', 'd2', 'd3']);
     });
 
-    testWidgets('a LAST TIME card (no plan): a long press opens the DAY sheet; nothing lifts', (t) async {
+    testWidgets('no plan: the name of the empty first day takes no press; nothing lifts', (t) async {
       final p = await phone(t);
-      pastWorkout(p, {curl: 1});
       await p.open();
       final thumb = await longPress(t, k('day-edit'));
       expect(k('lift-float'), findsNothing);
       expect(k('day-rows'), findsNothing);
       await release(t, thumb);
-      expect(k('day-sheet'), findsOneWidget);
-      expect(k('day-save'), findsOneWidget);
+      expect(k('arcade-keyboard'), findsNothing);
     });
 
     testWidgets('+ NEW WORKOUT: nothing lifts', (t) async {

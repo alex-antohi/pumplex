@@ -1,10 +1,10 @@
 // Round 4 of the OPPO test (BUGS-phone.md) and the owner's calls after it:
-// portrait only (D438, R4-1), and the words of R4-2 to R4-6 in Romanian at text size 1.6.
+// portrait only (D438, R4-1), and the words of R4-3 to R4-6 in Romanian at text size 1.6.
 
 import 'dart:io';
 import 'dart:ui' show DisplayFeature, DisplayFeatureState, DisplayFeatureType;
 
-import 'package:flutter/material.dart' show Text, ValueKey;
+import 'package:flutter/material.dart' show ValueKey;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -15,7 +15,6 @@ import 'package:gym_app/views/forge.dart' show forgeShown;
 
 import 'fixtures/fonts.dart';
 import 'flows/support.dart';
-import 'open_chalk_helper.dart';
 
 void main() {
   // FORGE is hidden in the app (launch cut); these tests bring its entries back.
@@ -25,15 +24,6 @@ void main() {
   setUpAll(loadFonts);
 
   group('RO at text size 1.6, 360 x 780', () {
-    testWidgets('R4-2: the rack hint keeps its words', (tester) async {
-      bigRomanian(tester);
-      final p = await phone(tester, plan: Plan(const [PlanDay(id: 'd1', kind: 'full', exercises: [squat])]));
-      await p.open();
-      await pumpGearRack(tester, p.store);
-      expectWholeWords(tester, find.text(t('chalk.tapTool')));
-      expect(tester.takeException(), isNull);
-    });
-
     testWidgets('R4-3: the area line says the next level', (tester) async {
       bigRomanian(tester);
       final p = await phone(tester);
@@ -103,8 +93,7 @@ void main() {
       const DisplayFeature(bounds: Rect.fromLTRB(504, 0, 576, 120), type: DisplayFeatureType.cutout, state: DisplayFeatureState.unknown),
     ];
     await p.show();
-    expect(find.byKey(const ValueKey('top-info')), findsOneWidget);
-    expect(tester.widget<Text>(find.byKey(const ValueKey('top-info'))).data, isEmpty);
+    expect(find.byKey(const ValueKey('top-info')), findsNothing);
     expect(find.textContaining('STEP'), findsNothing);
   });
 

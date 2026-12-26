@@ -12,7 +12,6 @@ import 'package:gym_app/store.dart';
 import 'package:gym_app/views/chalk.dart' show ChalkSheet;
 
 import 'flows/support.dart';
-import 'swipe_log.dart';
 
 /// A sideways drag on [on] (default: the list, off the open set, D506):
 /// left is the next day.
@@ -179,38 +178,20 @@ void main() {
   });
 
   group('with no plan (D450)', () {
-    testWidgets('past workouts: LAST TIME, then + NEW WORKOUT; LOG SET repeats in one tap', (t) async {
+    testWidgets('past workouts change nothing: one empty page named DAY 1', (t) async {
       final p = await phone(t);
       pastWorkout(p, {curl: 2, row: 1});
       await p.open();
-      expect(dots(t), ['last', 'new']);
-      expect(dayTitle(t), 'LAST TIME');
-      expect(find.descendant(of: section(curl), matching: k('set-row-1')), findsOneWidget);
-      // BUILD A PLAN FOR ME is in the Menu, not at the end of the list (ticket 11).
-      expect(k('today-build-plan'), findsNothing);
+      expect(dots(t), isEmpty);
+      expect(dayTitle(t), 'DAY 1');
+      expect(k('today-empty-card'), findsOneWidget);
+      expect(section(curl), findsNothing);
       await swipeDay(t);
-      expect(dayTitle(t), 'NEW WORKOUT');
-      expect(k('today-build-plan'), findsNothing);
-      await swipeDay(t, back: true);
-      expect(dayTitle(t), 'LAST TIME');
-      await swipeLog(t); // one swipe: history gives the reps
-      expect(p.store.openSession!.from!.kind, 'last');
+      expect(dayTitle(t), 'DAY 1');
       expect(p.store.plan, isNull);
     });
 
-    testWidgets('+ NEW WORKOUT opens CHALK; the first pick makes DAY 1 (D483)', (t) async {
-      final p = await phone(t);
-      pastWorkout(p, {curl: 1});
-      await p.open();
-      await swipeDay(t);
-      await openNewDay(t);
-      expect(find.byType(ChalkSheet), findsOneWidget);
-      expect(p.store.plan, isNull);
-      p.store.addToToday(squat);
-      expect(p.store.plan!.days.single.exercises, [squat]);
-    });
-
-    testWidgets('no history: one page, no dots, the empty card with + ADD EXERCISE; BUILD A PLAN is in the Menu (ticket 11)', (t) async {
+    testWidgets('no history: one page, no dots, the empty card with + ADD EXERCISE', (t) async {
       final p = await phone(t);
       await p.open();
       expect(dots(t), isEmpty);
@@ -241,9 +222,6 @@ void main() {
       await tapKey(t, 'today-open-chalk');
       await phoneBack(t);
       expect(p.store.plan, isNull);
-      // The way to a plan is BUILD A PLAN FOR ME in the Menu (ticket 11).
-      await tapKey(t, 'menu-open');
-      expect(k('menu-build-plan'), findsOneWidget);
     });
   });
 

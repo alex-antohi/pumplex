@@ -193,7 +193,7 @@ void main() {
     expect(store.pickedCard, isNull);
   });
 
-  test('the date ends nothing: the next day the workout is still open; FINISH, then LAST TIME AGAIN opens the moves done, no sets', () async {
+  test('the date ends nothing: the next day the workout is still open; FINISH saves it on its start day', () async {
     final (store, prefs) = await newStore();
     final a = others(store)[0], b = others(store)[1];
     final g = bench(), x = g.variants[0].id, y = g.variants[1].id;
@@ -207,18 +207,13 @@ void main() {
     expect(store.todayIds, [a, b, x, y]);
     expect(LogStore(prefs, clock: () => now).todayIds, [a, b, x, y]);
     store.finishWorkout();
-    // HOME opens LAST TIME as a draft (no plan, D375).
     expect(store.started, isFalse);
-    expect(store.cardKey, LogStore.lastKey);
+    expect(store.cardKey, LogStore.freeKey); // no plan: the empty first day
+    expect(store.todayIds, isEmpty);
     final s = store.history.single;
     expect(s.date, '2026-11-21');
     expect(store.sessionMoves(s).map((e) => e.id), [a, x, y]); // b had no sets; both bench variations
-    store.openCard(LogStore.lastKey);
-    expect(store.todayIds, [a, x, y]);
-    expect(store.openSession, isNull); // no sets copied
     expect(store.history.single.totalSets, 4); // the past session is untouched
-    expect(store.carousel.map((e) => e.id), [a, x, y]);
-    expect(store.pickedCard, a);
   });
 
   test('the old Today (today_v1, today_v2) and the old sessions by day are not read', () async {

@@ -9,6 +9,10 @@
 
 ## Sources
 
+- [Unused code lessons](sources/unused-code-lessons.md) — 69 icons, 24 texts and dead widgets removed; how to prove that a thing is unused (2026-12-26)
+- [Clutter five lessons](sources/clutter-five-lessons.md) — level-up jokes, NEXT box, LOCKED tag, workout headings and tally marks removed (2026-12-26)
+- [Plan builder removed lessons](sources/plan-builder-removed-lessons.md) — NEED A PLAN?, BUILD A PLAN FOR ME and the gear rack removed (2026-12-26)
+- [No-plan clutter lessons](sources/no-plan-clutter-lessons.md) — LAST TIME, NO PLAN and SAVE AS PLAN DAY removed; the first pick makes DAY 1 (2026-12-26)
 - [Simplify lessons](sources/simplify-lessons.md) — the simplify effort, its checks and its lessons (2026-12-13)
 - [Home list lessons](sources/home-list-lessons.md) — the Home as one list, five phone rounds, decision lessons (2026-12-14)
 - [Rows, setup, sheets lessons](sources/rows-setup-sheets-lessons.md) — set rows with a check, one setup screen, sheets; first cloud effort (2026-12-20)

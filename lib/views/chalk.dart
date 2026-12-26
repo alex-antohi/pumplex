@@ -16,8 +16,7 @@
 // (D144).
 // CHALK opens fresh each time (D143): nothing picked.
 // CHALK searches ALL exercises: the class is a hint, never a filter (D89).
-// The lit gear (class gear and my gear) comes first in the list. "My gear"
-// is set in the gear rack of BUILD A PLAN (GearRack), not here.
+// The lit gear (class gear, and the my gear of an old save) comes first in the list.
 
 import 'package:flutter/material.dart';
 
@@ -28,35 +27,20 @@ import '../pumplex.dart';
 import '../store.dart';
 import 'forge.dart';
 
-/// Chalk white, for the words on the dark floor (an alias of [Pal.chalk];
-/// workout.dart uses it).
-const kChalk = Pal.chalkWhite;
-
 /// A word's label in the current language: `chalk.<row>.<id>`.
 String chalkLabel(ChalkWord w) => tOr('chalk.${w.key}', w.label);
 
 /// A row's title: `chalk.row.<row>`.
 String chalkRowLabel(String row) => tOr('chalk.row.$row', row);
 
-/// Opens CHALK. With [pick] it adds to a plan day, not to Today: the "+"
-/// and FORGE IT call [ChalkPick.add], DONE only closes.
+/// Opens CHALK. DONE only closes.
 ///
 /// CHALK opens fresh (D143): the picked words are cleared here, at each open,
 /// so it holds whatever closed the last one (DONE, back, swipe, a tap outside).
-Future<void> showChalkSheet(BuildContext context, LogStore store, {ChalkPick? pick}) {
+Future<void> showChalkSheet(BuildContext context, LogStore store) {
   store.setChalk(const {});
-  return showBrutalSheet(context, (_) => _ChalkScope(store: store, pick: pick, child: ChalkSheet(store: store)), shellFraction: kChalkSheetFraction);
+  return showBrutalSheet(context, (_) => ChalkSheet(store: store), shellFraction: kChalkSheetFraction);
 }
-
-/// CHALK for a plan day: [add] gets each picked exercise id; [has] says
-/// whether an id is in the day already (the card then shows IN THE DAY).
-class ChalkPick {
-  const ChalkPick({required this.add, required this.has});
-
-  final ValueChanged<String> add;
-  final bool Function(String id) has;
-}
-
 
 /// The gear-rack icon of a tool word id (tools/tool_icons.mjs).
 String chalkToolIcon(String id) => 'assets/icons/tools/$id.png';
@@ -90,7 +74,7 @@ class _ChalkSheetState extends State<ChalkSheet> {
         Future<void> forge() async {
           final nav = Navigator.of(context);
           final chalk = ModalRoute.of(context);
-          final forged = await showForge(nav, store, line, onPick: _ChalkScope.pickOf(context)?.add);
+          final forged = await showForge(nav, store, line);
           if (forged && (chalk?.isCurrent ?? false)) nav.pop();
         }
 
@@ -285,210 +269,6 @@ class ChalkChips extends StatelessWidget {
   }
 }
 
-bool _never(ChalkWord w) => false;
-
-/// The gear rack: one pixel-icon slot per tool, six to a row, on a dark
-/// pegboard (D87). The order is fixed (D201: the class tools first, then the
-/// rest); the lit tools (D89: class gear and my gear) are only drawn lit.
-/// A long-press on a tool adds it to my gear or removes it. Public, so that
-/// BUILD A PLAN can host it (D389). With [onPick] null a tap does the same
-/// as the long-press (it lights or puts out the tool: "my gear").
-class GearRack extends StatelessWidget {
-  const GearRack({super.key, required this.store, this.line = const {}, this.off = _never, this.onPick});
-
-  final LogStore store;
-  final Set<String> line;
-  final bool Function(ChalkWord) off;
-  final ValueChanged<ChalkWord>? onPick;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    final lit = store.litTools;
-    // D201: a fixed order (the class tools first); a tap never moves a tool.
-    final tools = rackOrder(store.gameClass.id);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            // Shrinks at a large text size.
-            Flexible(flex: 3, child: FittedBox(fit: BoxFit.scaleDown, child: Shout(t('chalk.gearRack'), size: 13, color: p.ink))),
-            const SizedBox(width: 8),
-            Expanded(
-              flex: 2,
-              child: Text(t('chalk.tapTool'), textAlign: TextAlign.right, style: mono(9.5, p.inkQuiet)),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Container(
-          key: const ValueKey('chalk-gear-rack'),
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: kNight,
-            border: Border.all(color: p.ink, width: 3),
-            boxShadow: [BoxShadow(color: p.ink, offset: const Offset(4, 4))],
-          ),
-          child: LayoutBuilder(
-            builder: (context, box) {
-              const per = 6, gap = 6.0;
-              final w = (box.maxWidth - gap * (per - 1)) / per;
-              final label = _rackLabelSize(context, tools, w);
-              return Wrap(
-                spacing: gap,
-                runSpacing: 8,
-                children: [
-                  for (final tool in tools)
-                    _ToolSlot(
-                      word: tool,
-                      width: w,
-                      labelSize: label,
-                      selected: line.contains(tool.key),
-                      off: off(tool),
-                      lit: lit.contains(tool.id),
-                      onTap: () => onPick != null ? onPick!(tool) : store.toggleGear(tool.id),
-                      onLongPress: () => store.toggleGear(tool.id),
-                    ),
-                ],
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// The line height of the rack labels.
-const _rackLabelLine = 1.2;
-
-/// A tool's label in the gear rack: `chalk.rack.<id>` when the language has
-/// one (two words on two lines: CORP / LIBER), else the tool's own label.
-String chalkRackLabel(ChalkWord w) => tOr('chalk.rack.${w.id}', chalkLabel(w)).toUpperCase();
-
-/// The one font size of the gear-rack labels: 9, or smaller so that the
-/// words of up to 8 letters fit a slot of width [w]. A one-word label that is
-/// still too wide (KETTLEBELL) shrinks alone; a word is never broken (R5-1).
-double _rackLabelSize(BuildContext context, List<ChalkWord> tools, double w) {
-  const max = 9.0;
-  final scaler = MediaQuery.textScalerOf(context);
-  var widest = 0.0;
-  for (final tool in tools) {
-    for (final word in chalkRackLabel(tool).split(RegExp(r'\s+')).where((w) => w.length <= 8)) {
-      final tp = TextPainter(
-        text: TextSpan(text: word, style: mono(max, kChalk)),
-        textDirection: TextDirection.ltr,
-        textScaler: scaler,
-        maxLines: 1,
-      )..layout();
-      if (tp.width > widest) widest = tp.width;
-      tp.dispose();
-    }
-  }
-  if (widest <= w - 2) return max;
-  // A little room for rounding; floored to 0.1.
-  return (max * (w - 2) / widest * 10).floorToDouble() / 10;
-}
-
-/// One word cannot wrap, so it shrinks; more words take two lines.
-Widget _rackText(String label, TextStyle style) => label.contains(RegExp(r'\s'))
-    ? Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: TextAlign.center, style: style)
-    : FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.topCenter, child: Text(label, maxLines: 1, style: style));
-
-class _ToolSlot extends StatelessWidget {
-  const _ToolSlot({
-    required this.word,
-    required this.width,
-    required this.labelSize,
-    required this.selected,
-    required this.off,
-    required this.lit,
-    required this.onTap,
-    required this.onLongPress,
-  });
-
-  final ChalkWord word;
-
-  /// [labelSize]: the one font size of every rack label ([_rackLabelSize]).
-  final double width, labelSize;
-
-  /// [lit]: my gear (D89). A dim tool still works with one tap.
-  final bool selected, off, lit;
-  final VoidCallback onTap, onLongPress;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    return Semantics(
-      button: true,
-      selected: selected,
-      enabled: !off,
-      label: chalkLabel(word),
-      // Placeholder state until the design team's lit / dim look (D89).
-      value: lit ? 'lit' : 'dim',
-      child: Pressable(
-        key: ValueKey('chalk-${word.key}'),
-        // Dimmed, still tappable: a clash leads to 0 matches (FORGE, drop one).
-        onTap: onTap,
-        onLongPress: onLongPress,
-        child: Opacity(
-          // Placeholder: a dim tool is a little faded; a clash more.
-          opacity: off ? 0.3 : lit ? 1 : 0.6,
-          child: SizedBox(
-            width: width,
-            child: Column(
-              children: [
-                Container(
-                  height: width,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: selected ? p.lime : _slotBg,
-                    border: Border.all(color: selected ? p.pink : kNight, width: selected ? 3 : 2),
-                  ),
-                  child: Image.asset(
-                    chalkToolIcon(word.id),
-                    width: width * 0.72,
-                    height: width * 0.72,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.none,
-                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                  ),
-                ),
-                const SizedBox(height: 3),
-                // Two lines for every label, so every slot has one height.
-                SizedBox(
-                  key: ValueKey('chalk-rack-label-${word.id}'),
-                  height: MediaQuery.textScalerOf(context).scale(labelSize) * _rackLabelLine * 2,
-                  // The slot's Semantics names the tool: the split label is
-                  // for the eye only.
-                  child: ExcludeSemantics(
-                    child: _rackText(chalkRackLabel(word), mono(labelSize, selected ? p.lime : kChalk).copyWith(height: _rackLabelLine)),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// What the sheet's cards share: the [store], and the plan-day [pick] if any.
-class _ChalkScope extends InheritedWidget {
-  const _ChalkScope({required this.store, this.pick, required super.child});
-
-  final LogStore store;
-
-  /// Set when CHALK adds to a plan day ([showChalkSheet]).
-  final ChalkPick? pick;
-
-  static ChalkPick? pickOf(BuildContext context) => context.getInheritedWidgetOfExactType<_ChalkScope>()?.pick;
-
-  @override
-  bool updateShouldNotify(_ChalkScope old) => old.store != store;
-}
 
 /// A scroll area with no scrollbar (owner, 16 Dec 2026): a fade at the
 /// bottom edge shows that more content is below.
@@ -719,13 +499,8 @@ class _LootCardState extends State<_LootCard> {
   /// does not pick another.
   CatalogExercise get _v => card.variants.first;
 
-  void _add(ChalkPick? pick, CatalogExercise v) {
-    final id = store.useVariant(v).id;
-    if (pick == null) {
-      store.addToToday(id);
-    } else {
-      pick.add(id);
-    }
+  void _add(CatalogExercise v) {
+    store.addToToday(store.useVariant(v).id);
     // Added: CHALK stays on the list; the card shows IN TODAY /
     // IN THE DAY (D144).
     setState(() {});
@@ -736,13 +511,11 @@ class _LootCardState extends State<_LootCard> {
     final p = Pal.of(context);
     final v = _v;
     final picked = card.variants.any((x) => store.pickedCard == x.id);
-    // For a plan day ([ChalkPick]) "in" is in that day. On HOME it is in the
-    // list an edit changes, so an exercise out of the plan can come back.
-    // CHALK only adds (D384).
-    final pick = _ChalkScope.pickOf(context);
-    final inToday = pick != null ? pick.has(v.id) : store.isAdded(v.id);
+    // "In" is in the list an edit changes, so an exercise out of the plan can
+    // come back. CHALK only adds (D384).
+    final inToday = store.isAdded(v.id);
     // A full plan day takes no more.
-    final full = pick == null && store.dayFull;
+    final full = store.dayFull;
     final forged = store.forgedById(v.id);
     return Container(
       key: ValueKey('chalk-card-${card.key}'),
@@ -796,12 +569,12 @@ class _LootCardState extends State<_LootCard> {
           else if (!inToday)
             Semantics(
               button: true,
-              label: '${t(pick != null ? 'chalk.addDay' : 'chalk.addToday')}, ${groupLabel(card.key, card.name)}',
+              label: '${t('chalk.addToday')}, ${groupLabel(card.key, card.name)}',
               excludeSemantics: true,
-              onTap: () => _add(pick, v),
+              onTap: () => _add(v),
               child: Pressable(
                 key: ValueKey('chalk-result-add-${v.id}'),
-                onTap: () => _add(pick, v),
+                onTap: () => _add(v),
                 child: Container(
                   key: ValueKey('chalk-add-${card.key}'),
                   constraints: const BoxConstraints(minHeight: kChalkTap),
@@ -812,7 +585,7 @@ class _LootCardState extends State<_LootCard> {
                     border: Border.all(color: p.ink, width: 3),
                     boxShadow: [BoxShadow(color: p.ink, offset: const Offset(3, 3))],
                   ),
-                  child: Text(t(pick != null ? 'chalk.addDay' : 'chalk.addToday'), textAlign: TextAlign.center, style: display(14, kNight)),
+                  child: Text(t('chalk.addToday'), textAlign: TextAlign.center, style: display(14, kNight)),
                 ),
               ),
             )
@@ -828,7 +601,7 @@ class _LootCardState extends State<_LootCard> {
                       children: [
                         PxIcon('check', size: 18, color: p.ink),
                         const SizedBox(width: 6),
-                        Flexible(child: Text(t(pick != null || store.plan?.dayById(store.cardKey) != null ? 'chalk.inDay' : 'chalk.inToday'), style: display(14, p.ink), overflow: TextOverflow.ellipsis)),
+                        Flexible(child: Text(t(store.plan?.dayById(store.cardKey) != null ? 'chalk.inDay' : 'chalk.inToday'), style: display(14, p.ink), overflow: TextOverflow.ellipsis)),
                       ],
                     ),
                   ),

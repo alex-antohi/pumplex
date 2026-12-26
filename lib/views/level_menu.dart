@@ -124,12 +124,12 @@ class LevelButton extends StatelessWidget {
 }
 
 /// What a rung opens, in words: the area, the title and the mark colour
-/// (items only when their art exists, D554), joined by [sep].
-String rungText(Rung r, {String sep = ' · '}) => [
+/// (items only when their art exists, D554).
+String rungText(Rung r) => [
       if (r.areaId != null) areaById(r.areaId).name.toUpperCase(),
       if (r.titleNo != null) t('title.${r.titleNo}').toUpperCase(),
       if (r.inkId != null) t('ink.${r.inkId}'),
-    ].join(sep);
+    ].join(' · ');
 
 /// Opens the Level menu as a bottom sheet (D562): the same sheet as the Menu
 /// (D588). [onProfile] runs after the sheet closed; [onArea] too, with the area
@@ -171,12 +171,12 @@ Future<void> showLevelMenu(
   }
 }
 
-/// The content of the Level menu: head, NEXT box and the ladder list.
+/// The content of the Level menu: head and the ladder list.
 class LevelMenuSheet extends StatelessWidget {
   const LevelMenuSheet({super.key, required this.xp, required this.highest, required this.onProfile, required this.onArea});
 
   /// XP now (the head and the bar follow the level now) and the Highest level
-  /// (the title, NEXT and the rows follow it, D574).
+  /// (the title and the rows follow it, D574).
   final int xp, highest;
   final VoidCallback onProfile;
   final ValueChanged<String> onArea;
@@ -229,29 +229,6 @@ class LevelMenuSheet extends StatelessWidget {
                     Text(t('level.xp', {'into': l.into, 'need': l.need}), key: const ValueKey('level-menu-xp'), style: mono(11, p.ink)),
                   ],
                 ),
-                if (next != null) ...[
-                  const SizedBox(height: 12),
-                  Container(
-                    key: const ValueKey('level-next'),
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(color: p.panel2, border: Border.all(color: p.lime, width: 3)),
-                    child: Row(
-                      children: [
-                        PxIcon('star', size: 22, color: p.lime),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('${t('level.next')} · ${t('area.level', {'n': next.level})}', style: mono(10, p.lime)),
-                              Text(rungText(next, sep: ' + '), style: display(17, p.ink)),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
                 const SizedBox(height: 10),
                 for (final r in rungs) _LadderRow(rung: r, state: r.level <= highest ? _Row.open : (r == next ? _Row.next : _Row.locked), onArea: onArea),
               ],
@@ -329,7 +306,7 @@ class _LadderRow extends StatelessWidget {
     final area = rung.areaId;
     return Semantics(
       container: true,
-      label: '${t('area.level', {'n': rung.level})}, ${rungText(rung)}${state == _Row.locked ? ', ${t('ink.locked', {'n': rung.level})}' : ''}',
+      label: '${state == _Row.next ? '${t('level.next')}, ' : ''}${t('area.level', {'n': rung.level})}, ${rungText(rung)}${state == _Row.locked ? ', ${t('ink.locked', {'n': rung.level})}' : ''}',
       excludeSemantics: area == null || state != _Row.open,
       child: Container(
         key: ValueKey('ladder-row-${rung.level}'),

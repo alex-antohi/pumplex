@@ -8,7 +8,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:gym_app/game/content.dart';
 import 'package:gym_app/game/exercises.dart';
 import 'package:gym_app/game/model.dart';
 import 'package:gym_app/game/rules.dart';
@@ -197,7 +196,7 @@ void main() {
     expect(_k('level-burst'), findsNothing, reason: 'it goes by itself');
   });
 
-  testWidgets('D411: a title level names the title and the mark colour; other levels give a line', (t) async {
+  testWidgets('D411: a title level names the title and the mark colour; other levels show only LEVEL n', (t) async {
     final shown = <int, String>{};
     for (final target in [3, 4, 6]) {
       final store = await _store();
@@ -218,7 +217,7 @@ void main() {
       await _wait(t, 4000);
     }
     expect(shown[3], 'LEVEL 3 | NEW TITLE: GYM ROOKIE');
-    expect(shown[4], 'LEVEL 4 | ${levelUpLines[4 % 5]}');
+    expect(shown[4], 'LEVEL 4');
     expect(shown[6], 'LEVEL 6 | NEW TITLE: REP GOBLIN | NEW MARK COLOUR: SKY');
   });
 

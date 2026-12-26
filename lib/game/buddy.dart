@@ -157,9 +157,8 @@ BuddyLine _plan(int n, SetLog next, bool loaded) {
   return (key: 'buddy.setPlan', args: {'n': n, 'kg': kg, 'reps': reps});
 }
 
-/// The open day page of HOME (D448): today's plan day; another plan day;
-/// LAST TIME with no plan; NO PLAN with no history.
-enum HubDay { today, other, last, noPlan }
+/// The open day page of HOME (D448): today's plan day or another plan day.
+enum HubDay { today, other }
 
 /// The heaviest set of [log], then the one with the most reps; null with no
 /// set that has values.
@@ -187,7 +186,6 @@ List<BuddyLine> hubFacts(
   int lastSets = 0,
   List<({String name, SetLog set})> tops = const [],
 }) {
-  if (day == HubDay.noPlan) return const [(key: 'buddy.hub.noPlan', args: {})];
   final ago = switch (daysAgo) {
     null => null,
     <= 0 => (key: 'buddy.hub.agoToday', args: const <String, Object>{}),
@@ -202,7 +200,6 @@ List<BuddyLine> hubFacts(
     ...switch (day) {
       HubDay.today => [when('buddy.hub.todayLast', 'buddy.hub.todayNew')],
       HubDay.other => [instead, when('buddy.hub.dayLast', 'buddy.hub.dayNew')],
-      _ => [when('buddy.hub.dayLast', 'buddy.hub.dayNew')],
     },
     if (lastSets > 0) (key: 'buddy.hub.lastSets', args: {'day': name, 'count': lastSets}),
     for (final (name: move, :set) in tops)
@@ -213,15 +210,11 @@ List<BuddyLine> hubFacts(
   ];
 }
 
-/// HISTORY on HOME: how many workouts ([count]) of plan day [day] (null:
-/// of all), and the [date] and [sets] of the newest.
-BuddyLine hubHistory({String? day, required int count, String date = '', int sets = 0}) {
-  if (count == 0) {
-    return day == null ? (key: 'buddy.hub.historyEmpty', args: const {}) : (key: 'buddy.hub.historyNone', args: {'day': day});
-  }
-  final args = <String, Object>{'times': count, 'date': date, 'count': sets};
-  return day == null ? (key: 'buddy.hub.historyAll', args: args) : (key: 'buddy.hub.history', args: {'day': day, ...args});
-}
+/// HISTORY on HOME: how many workouts ([count]) of plan day [day], and the
+/// [date] and [sets] of the newest.
+BuddyLine hubHistory({required String day, required int count, String date = '', int sets = 0}) => count == 0
+    ? (key: 'buddy.hub.historyNone', args: {'day': day})
+    : (key: 'buddy.hub.history', args: {'day': day, 'times': count, 'date': date, 'count': sets});
 
 /// One move of the finished workout, for [resultLines]: its sets, and the
 /// sets of every workout [before] it.

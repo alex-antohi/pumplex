@@ -74,24 +74,6 @@ final chalkMoveWords = <String, RegExp>{
   'shrug': RegExp(r'shrug', caseSensitive: false),
 };
 
-/// The body zones of MOVE SELECTION, one lane each, top to bottom (D204).
-const chalkZones = ['chest', 'arms', 'back', 'legs', 'shoulders', 'core'];
-
-/// The order of the moves inside their lane (D204, the mockup's order). A
-/// move's lane comes from the data ([ChalkIndex.zoneOf]), not from here.
-const chalkMoveOrder = [
-  'bench', 'fly', 'pushup', 'pullover',
-  'curl', 'wristcurl', 'extension', 'pushdown', 'kickback', 'dip',
-  'row', 'pullup', 'pulldown', 'shrug',
-  'squat', 'lunge', 'deadlift', 'hipthrust', 'bridge',
-  'press', 'raise',
-  'crunch', 'plank',
-];
-
-/// The picture of move word id [id] (24 x 24 px, drawn at 2x):
-/// docs/moodboard/move-picker/moves/moves.mjs.
-String chalkMoveIcon(String id) => 'assets/icons/moves/$id.png';
-
 /// The tools: the equipment modifier, else the database equipment. Since
 /// D90 step 2 the two balls are one tool (equipment `ball`, modifier Ball)
 /// and Rings/TRX is a tool (equipment `rings`, modifier Rings). The old
@@ -333,33 +315,6 @@ class ChalkIndex {
   static ChalkIndex of(ExerciseCatalog catalog) =>
       identical(_last?.catalog, catalog) ? _last! : (_last = ChalkIndex(catalog));
 
-  late final Map<String, String> _zones = _zonesOf(words);
-
-  /// The body zone of move word id [move] (D204): the BODY word most of its
-  /// exercises have. An exercise counts once, under its most exact move: a
-  /// bench press is BENCH, not PRESS. A tie goes to the zone that comes first
-  /// in [chalkZones]; a move with no exercise is CORE.
-  String zoneOf(String move) => _zones[move] ?? chalkZones.last;
-
-  static Map<String, String> _zonesOf(Map<String, Set<String>> words) {
-    final counts = <String, Map<String, int>>{};
-    for (final ws in words.values) {
-      final moves = {for (final k in ws) if (k.startsWith('move.')) k.substring(5)};
-      if (moves.contains('bench')) moves.remove('press');
-      for (final m in moves) {
-        final c = counts.putIfAbsent(m, () => {});
-        for (final k in ws) {
-          if (k.startsWith('body.')) c.update(k.substring(5), (n) => n + 1, ifAbsent: () => 1);
-        }
-      }
-    }
-    return {
-      for (final MapEntry(key: m, value: c) in counts.entries)
-        if (c.isNotEmpty)
-          m: chalkZones.reduce((a, b) => (c[b] ?? 0) > (c[a] ?? 0) ? b : a),
-    };
-  }
-
   bool _has(CatalogExercise e, Iterable<String> line) => (words[e.id] ?? const {}).containsAll(line);
 
   /// The cards with an exercise that has every word of [line], each with ALL
@@ -414,13 +369,6 @@ class ChalkIndex {
         for (final g in search(line, lit: lit))
           for (final e in g.variants) ChalkResult(g, e),
       ];
-
-  /// What a results row shows under the name: the body part of [e] (by its
-  /// muscle) and its TOOL word, when it has them.
-  ({BodyPart? part, ChalkWord? tool}) tagsOf(CatalogExercise e) => (
-        part: bodyParts.where((b) => b.muscles.contains(e.muscle)).firstOrNull,
-        tool: (words[e.id] ?? const <String>{}).where((k) => k.startsWith('tool.')).map(chalkWordByKey).firstOrNull,
-      );
 
   /// How many exercises the screen shows for [line]: all the variations of
   /// the matching cards (the rows of [results]). 0 only when no card matches.

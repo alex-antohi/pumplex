@@ -11,7 +11,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:gym_app/game/exercises.dart';
-import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/sound.dart';
@@ -56,12 +55,6 @@ Future<void> _tapText(WidgetTester t, String text) async {
   await _frames(t);
 }
 
-/// NEED A PLAN? answered YES: LET'S GO!!! is on.
-Future<void> _answer(WidgetTester t) async {
-  await t.tap(find.byKey(const ValueKey('need-plan-yes')));
-  await _frames(t);
-}
-
 String t_(String key) => I18n.instance.t(key);
 
 /// LET'S GO!!! and past the welcome burst.
@@ -98,14 +91,22 @@ void main() {
   });
   tearDown(() => Sfx.on.value = true);
 
-  testWidgets('a new lifter logs the first set after 3 taps: YES, LET\'S GO!!!, LOG SET (D400, D402, D405, D471)', (t) async {
+  testWidgets('a new lifter: LET\'S GO!!! opens the empty DAY 1; the first pick makes the plan day and a swipe logs it (D402, D405)', (t) async {
     final (store, _) = await _open(t);
-    await t.tap(find.byKey(const ValueKey('need-plan-yes'))); await t.pump(const Duration(milliseconds: 400));
     await _tapText(t, "LET'S GO!!!");
     await t.pump(const Duration(milliseconds: 400));
     expect(find.text("LET'S\nGO!!!"), findsOneWidget); // the welcome burst stays (D403)
     await _frames(t, 60);
+    expect(store.plan, isNull, reason: 'the app builds no plan (owner, 26 Dec 2026)');
+    expect(_key('today-empty-card'), findsOneWidget);
     expect(store.started, isFalse); // nothing is saved before the first set
+    await t.ensureVisible(_key('today-open-chalk'));
+    await t.tap(_key('today-open-chalk'));
+    await _frames(t);
+    store.addToToday(exerciseCatalog.all.first.id);
+    await t.binding.handlePopRoute(); // CHALK closes: the pick is DAY 1
+    await _frames(t);
+    expect(store.plan!.days, hasLength(1));
     await swipeLog(t, settle: false);
     await _frames(t);
     expect(store.started, isTrue);
@@ -114,35 +115,21 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  testWidgets('LET\'S GO!!! builds the plan of the class (at Sweat) and opens on plan day 1 (D402)', (t) async {
-    final (store, _) = await _open(t);
-    await _answer(t);
-    await t.tap(_key('class-dot-paladin'));
-    await _frames(t);
-    expect(_key('slider-DIFFICULTY'), findsNothing);
-    await _go(t);
-
-    final days = store.plan!.days;
-    expect([for (final d in days) d.kind], cycleKinds('paladin', 2));
-    final want = buildPlan(classId: 'paladin', difficulty: 2, fits: store.fitsMyGear);
-    expect([for (final d in days) d.exercises], [for (final d in want) d.exercises]);
-    for (final id in days.first.exercises!) {
-      expect(store.fitsMyGear(exerciseCatalog.byId[id]!), isTrue, reason: id);
+  testWidgets('every class starts in Riptide Shore with no plan and no question (D568)', (t) async {
+    for (final c in ['scrapper', 'paladin']) {
+      final (store, _) = await _open(t);
+      expect(find.text('NEED A PLAN?'), findsNothing);
+      await t.tap(_key('class-dot-$c'));
+      await _frames(t);
+      expect(_key('slider-DIFFICULTY'), findsNothing);
+      await _go(t);
+      expect(store.profile!.classId, c);
+      expect(store.profile!.areaId, 'riptide'); // the class picks no area (D568)
+      expect(store.plan, isNull);
+      expect(store.todayIds, isEmpty);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
     }
-    expect(store.profile!.areaId, 'riptide'); // the class picks no area (D568)
-    expect(store.cardKey, days.first.id);
-    expect(store.todayIds, days.first.exercises);
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets('Scrapper starts in Riptide Shore with full body A / B (D568)', (t) async {
-    final (store, _) = await _open(t);
-    await _answer(t);
-    await t.tap(_key('class-dot-scrapper'));
-    await _frames(t);
-    await _go(t);
-    expect(store.profile!.areaId, 'riptide');
-    expect([for (final d in store.plan!.days) d.kind], ['fullA', 'fullB']);
   });
 
   testWidgets('the setup screen shows sex, head, class, HEIGHT, WEIGHT and MUSCLE; no language or sound', (t) async {
@@ -158,7 +145,6 @@ void main() {
 
   testWidgets('WEIGHT is on the profile BODY tab (D401); language and sound are in the Menu (D539)', (t) async {
     final (_, _) = await _open(t);
-    await _answer(t);
     await _go(t);
     await t.tap(_key('top-level'));
     await _frames(t);
@@ -206,7 +192,6 @@ void main() {
         await _open(t, lang: lang, text: text);
         _onScreen(t, 'setup');
         expect(t.takeException(), isNull);
-        await _answer(t);
         final swipe = t.getRect(_key('class-swipe'));
         final go = t.getRect(find.ancestor(of: find.text(t_('nav.go')), matching: find.byType(FittedBox)).first);
         expect(_key('difficulty-card'), findsNothing);
@@ -223,7 +208,6 @@ void main() {
     final (store, _) = await _open(t);
     await t.drag(_key('slider-WEIGHT'), const Offset(400, 0));
     await _frames(t);
-    await _answer(t);
     await _go(t);
     expect(store.profile!.character.bodyKg, 200);
     expect(store.profile!.character.weight, 200);

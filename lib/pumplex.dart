@@ -58,17 +58,11 @@ class Pal extends ThemeExtension<Pal> {
   static const chalkWhite = Color(0xFFF4F1FF);
   Color get chalk => chalkWhite;
 
-  /// Text on a kNight panel,.
-  Color get onNight => const Color(0xFFFFFFFF);
-
   /// The muted first step of the rarity ladder (difficulty 1).
   Color get muted => const Color(0xFFC9B8E8);
 
   /// Ink for secondary text (an info line under a name).
   Color get inkSoft => ink.withValues(alpha: 0.7);
-
-  /// Ink for a hint line under a title (a little stronger than [inkSoft]).
-  Color get inkHint => ink.withValues(alpha: 0.75);
 
   /// Ink for a quiet note ("+ 2 MORE", "SWIPE...").
   Color get inkQuiet => ink.withValues(alpha: 0.6);
@@ -676,16 +670,12 @@ class _StarPainter extends CustomPainter {
 /// Burst ids already shown this run, so each one explodes only once.
 final _celebrated = <String>{};
 
-/// Full-screen burst with confetti and a heavy buzz (the welcome).
-/// [exercise] is the tag line, [big] the headline ("LVL 3"), [sub] the
-/// brag line.
+/// Full-screen burst with confetti and a heavy buzz (the welcome): [title]
+/// in a star.
 VoidCallback celebratePr(
   BuildContext context, {
   required String id,
-  String exercise = '',
-  String big = '',
-  String sub = '',
-  String title = 'NEW\nPR!!!',
+  required String title,
 }) {
   if (!_celebrated.add(id)) return () {};
   HapticFeedback.heavyImpact();
@@ -700,9 +690,6 @@ VoidCallback celebratePr(
   entry = OverlayEntry(
     builder: (_) => _PrBurst(
       title: title,
-      exercise: exercise,
-      big: big,
-      sub: sub,
       onDone: off,
     ),
   );
@@ -713,16 +700,10 @@ VoidCallback celebratePr(
 class _PrBurst extends StatefulWidget {
   const _PrBurst({
     required this.title,
-    required this.exercise,
-    required this.big,
-    required this.sub,
     required this.onDone,
   });
 
   final String title;
-  final String exercise;
-  final String big;
-  final String sub;
   final VoidCallback onDone;
 
   @override
@@ -747,33 +728,11 @@ class _PrBurstState extends State<_PrBurst> with SingleTickerProviderStateMixin 
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    final big = Text(
-      widget.big,
-      style: display(60, Colors.white).copyWith(shadows: [
-        Shadow(offset: const Offset(6, 6), color: p.sky),
-        Shadow(offset: const Offset(3, 3), color: p.pink),
-      ]),
-    );
-    final content = Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Starburst(
-          size: 170,
-          color: p.pink,
-          seconds: 3,
-          child: Text(widget.title, textAlign: TextAlign.center, style: display(36, p.on)),
-        ),
-        // Empty texts are left out (the welcome shows only its title, D65).
-        if (widget.exercise.isNotEmpty) ...[
-          const SizedBox(height: 18),
-          Tag(widget.exercise, bg: p.lime, fg: p.on, size: 24),
-        ],
-        if (widget.big.isNotEmpty) ...[const SizedBox(height: 16), big],
-        if (widget.sub.isNotEmpty) ...[
-          const SizedBox(height: 10),
-          Text(widget.sub, textAlign: TextAlign.center, style: mono(15, p.lime)),
-        ],
-      ],
+    final content = Starburst(
+      size: 170,
+      color: p.pink,
+      seconds: 3,
+      child: Text(widget.title, textAlign: TextAlign.center, style: display(36, p.on)),
     );
     return IgnorePointer(
       child: Material(
@@ -865,30 +824,6 @@ class PxIcon extends StatelessWidget {
       );
 }
 
-/// A pixel icon and a label in one row, in the current text style and
-/// colour (for buttons: the design has no text glyphs such as ◀ or ✎).
-class IconText extends StatelessWidget {
-  const IconText(this.icon, this.text, {super.key, this.iconAfter = false});
-
-  final String icon, text;
-  final bool iconAfter;
-
-  @override
-  Widget build(BuildContext context) {
-    final style = DefaultTextStyle.of(context).style;
-    final size = (style.fontSize ?? 16) * 0.9;
-    final i = PxIcon(icon, size: size, color: style.color);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (!iconAfter) ...[i, const SizedBox(width: 6)],
-        Flexible(child: Text(text, maxLines: 1, softWrap: false, overflow: TextOverflow.fade)),
-        if (iconAfter) ...[const SizedBox(width: 6), i],
-      ],
-    );
-  }
-}
-
 /// A pick chip: its label in capitals, filled with [color] when [selected],
 /// greyed when [off]. [dense] is the small FORGE size; the default is the
 /// CHALK size. [selectedFg] and [selectedBorder] are the text and border
@@ -947,45 +882,6 @@ class PickChip extends StatelessWidget {
             child: Text(label.toUpperCase(), style: display(dense ? 12 : 13, selected ? selectedFg ?? p.on : p.ink)),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// A titled group of chips: the title, a gap, then the chips in a [Wrap].
-/// [small] titles are the small FORGE labels (mono); the default is a [Shout].
-class ChipSection extends StatelessWidget {
-  const ChipSection({
-    super.key,
-    required this.title,
-    required this.children,
-    this.small = false,
-    this.titleSize = 13,
-    this.gap = 6,
-    this.spacing = 6,
-    this.bottom = 0,
-  });
-
-  final String title;
-  final List<Widget> children;
-  final bool small;
-  final double titleSize, gap, spacing, bottom;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottom),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (small)
-            Text(title.toUpperCase(), style: mono(titleSize, p.ink))
-          else
-            Shout(title, size: titleSize, color: p.ink),
-          SizedBox(height: gap),
-          Wrap(spacing: spacing, runSpacing: spacing, children: children),
-        ],
       ),
     );
   }
@@ -1225,68 +1121,6 @@ Future<bool> confirmRemove(BuildContext context,
   );
   return ok == true;
 }
-/// A square button with only an icon (or a glyph), [size] wide and high
-/// (48 by default, a full tap target), with [label] for screen readers.
-/// With [padding], it is the icon plus [padding], at least [size] wide and
-/// high (0: no least size). [decoration] replaces the fill and the border.
-class IconTapButton extends StatelessWidget {
-  const IconTapButton({
-    super.key,
-    required this.icon,
-    this.label,
-    required this.onTap,
-    this.size = 48,
-    this.color,
-    this.borderColor,
-    this.border = 2,
-    this.padding,
-    this.decoration,
-    this.selected,
-  });
-
-  final Widget icon;
-  final String? label;
-  final VoidCallback onTap;
-  final double size, border;
-
-  /// The fill (kNight by default) and the border (ink by default).
-  final Color? color, borderColor;
-  final EdgeInsetsGeometry? padding;
-  final Decoration? decoration;
-
-  /// For screen readers: a toggle that is on (a star).
-  final bool? selected;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    final fixed = padding == null;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: label,
-      child: Pressable(
-        shift: 2,
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: Container(
-          width: fixed ? size : null,
-          height: fixed ? size : null,
-          constraints: fixed || size == 0 ? null : BoxConstraints(minWidth: size, minHeight: size),
-          alignment: fixed || size > 0 ? Alignment.center : null,
-          padding: padding,
-          decoration: decoration ??
-              BoxDecoration(
-                color: color ?? kNight,
-                border: Border.all(color: borderColor ?? p.ink, width: border),
-              ),
-          child: icon,
-        ),
-      ),
-    );
-  }
-}
-
 /// A dashed border (the "+ TYPE" tiles, the planned set rows).
 class DashedBorder extends CustomPainter {
   DashedBorder(this.color, {this.width = 2.5});

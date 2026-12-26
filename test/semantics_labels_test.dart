@@ -104,7 +104,6 @@ void main() {
     final store = LogStore(await SharedPreferences.getInstance(), clock: () => DateTime(2026, 11, 21, 10));
     await t.pumpWidget(GymApp(store: store));
     await _frames(t);
-    await t.tap(find.byKey(const ValueKey('need-plan-yes'))); await t.pump(const Duration(milliseconds: 400));
     await _frames(t, 30);
     final cls = gameClasses.first;
     expect(find.bySemanticsLabel(tr('a11y.classCard', {'name': cls.name})), findsOneWidget);

@@ -1502,7 +1502,7 @@ for (const g of [...groups.values()]) {
 }
 // R1 and R2 (docs/variation-fixes-plan.md): the tool rank, the normal
 // variant of each tool and the chip word of "no value" per tool and axis.
-// The words are English values: the app shows `mod.<word>` (en and ro).
+// The words are English values. The app does not show them.
 const NONE_WORD = { angle: 'Flat', width: 'Medium Grip', hand: 'Overhand Grip', stance: 'Shoulder Width', load: 'Bodyweight' };
 // Axes whose "no value" has no word for every card: the card or tool must
 // name it (position: Standing, Seated ...; attach: Straight Bar ...). A type

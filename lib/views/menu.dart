@@ -2,6 +2,8 @@
 // with the app things. Text rows in groups, a divider between groups, no
 // group titles and no sheet title, and the version line last.
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../files.dart';
@@ -15,13 +17,8 @@ import '../sound.dart';
 Future<void> showMenuSheet(BuildContext context, List<List<Widget>> groups) =>
     showBrutalSheet(context, (_) => MenuSheet(groups: groups));
 
-/// The first group (E): BUILD A PLAN FOR ME alone. [off] (after the first
-/// set) greys it and turns it off.
-List<Widget> planGroup({required bool off, required MenuAction build}) =>
-    [_ActionRow(key: const ValueKey('menu-build-plan'), id: 'menu-build-plan', label: 'summary.planBuildPlan', run: build, off: off)];
-
-/// Group 1: LANGUAGE and SOUND (D581). Both switch in place; the Menu stays open.
-List<Widget> settingsGroup() => const [_LanguageRow(), _SoundRow()];
+/// Group 1: SOUND (D581). It switches in place; the Menu stays open.
+List<Widget> settingsGroup() => const [_SoundRow()];
 
 /// The CONTACT and PRIVACY POLICY group (D584).
 List<Widget> linksGroup() => const [
@@ -88,7 +85,7 @@ class MenuRow extends StatelessWidget {
   const MenuRow({super.key, required this.label, required this.onTap, this.trailing, this.semantics, this.color, this.below});
 
   final String label;
-  final VoidCallback? onTap;
+  final VoidCallback onTap;
   final Widget? trailing;
 
   /// What a screen reader says (null: [label]).
@@ -99,21 +96,17 @@ class MenuRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Pal.of(context);
-    // No tap: greyed and off, read as disabled.
-    final off = onTap == null;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Semantics(
           button: true,
-          enabled: !off,
+          enabled: true,
           label: semantics ?? label,
           excludeSemantics: true,
           onTap: onTap,
-          child: Opacity(
-            opacity: off ? 0.4 : 1,
-            child: Pressable(
+          child: Pressable(
             onTap: onTap,
             child: ConstrainedBox(
               constraints: const BoxConstraints(minHeight: 48),
@@ -130,7 +123,6 @@ class MenuRow extends StatelessWidget {
               ),
             ),
           ),
-          ),
         ),
         if (below != null) below!,
       ],
@@ -138,69 +130,51 @@ class MenuRow extends StatelessWidget {
   }
 }
 
-class _LanguageRow extends StatelessWidget {
-  const _LanguageRow();
+/// Five quick taps on [child], the top bar's logo, switch the language. A
+/// hidden feature (owner, 26 Dec 2026): no hint, nothing for a screen reader.
+class SecretLanguageTap extends StatefulWidget {
+  const SecretLanguageTap({super.key, required this.child});
+
+  final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final now = I18n.instance.language;
-    return MenuRow(
-      key: const ValueKey('menu-language'),
-      label: t('menu.language'),
-      semantics: '${t('menu.language')} ${now.toUpperCase()}',
-      onTap: () => switchLanguage(_nextLanguage()),
-      trailing: const LanguageToggle(tappable: false),
-    );
+  State<SecretLanguageTap> createState() => _SecretLanguageTapState();
+}
+
+class _SecretLanguageTapState extends State<SecretLanguageTap> {
+  static const _taps = 5;
+
+  /// A longer pause than this starts the count again.
+  static const _pause = Duration(seconds: 1);
+
+  int _count = 0;
+  Timer? _reset;
+
+  void _tap() {
+    _reset?.cancel();
+    if (++_count < _taps) {
+      _reset = Timer(_pause, () => _count = 0);
+      return;
+    }
+    _count = 0;
+    const all = I18n.languages;
+    switchLanguage(all[(all.indexOf(I18n.instance.language) + 1) % all.length]);
   }
-}
-
-String _nextLanguage() {
-  final now = I18n.instance.language;
-  return I18n.languages[(I18n.languages.indexOf(now) + 1) % I18n.languages.length];
-}
-
-/// The EN | RO box, the active language on lime. In the Menu's LANGUAGE row
-/// the row takes the tap ([tappable] false); alone (the setup top bar) it is
-/// a 48 dp button that switches the language, read as "Language EN".
-class LanguageToggle extends StatelessWidget {
-  const LanguageToggle({super.key, this.tappable = true});
-
-  final bool tappable;
 
   @override
-  Widget build(BuildContext context) {
-    final p = Pal.of(context);
-    final now = I18n.instance.language;
-    final box = DecoratedBox(
-      decoration: BoxDecoration(border: Border.all(color: p.ink, width: 3)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final l in I18n.languages)
-            Container(
-              color: l == now ? p.lime : null,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-              child: Text(l.toUpperCase(), style: mono(14, l == now ? p.on : p.ink)),
-            ),
-        ],
-      ),
-    );
-    if (!tappable) return box;
-    void tap() => switchLanguage(_nextLanguage());
-    return Semantics(
-      button: true,
-      label: '${t('menu.language')} ${now.toUpperCase()}',
-      excludeSemantics: true,
-      onTap: tap,
-      child: Pressable(
-        onTap: tap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-          child: Center(widthFactor: 1, child: box),
-        ),
-      ),
-    );
+  void dispose() {
+    _reset?.cancel();
+    super.dispose();
   }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+        key: const ValueKey('top-logo'),
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        onTap: _tap,
+        child: widget.child,
+      );
 }
 
 class _SoundRow extends StatelessWidget {
@@ -263,15 +237,12 @@ class _LinkRowState extends State<_LinkRow> {
 
 /// A row that runs a handler and keeps its last result line under it (D591).
 class _ActionRow extends StatefulWidget {
-  const _ActionRow({super.key, required this.id, required this.label, required this.run, this.danger = false, this.off = false});
+  const _ActionRow({super.key, required this.id, required this.label, required this.run, this.danger = false});
 
   final String id;
   final String label;
   final MenuAction run;
   final bool danger;
-
-  /// Greyed and off: no tap.
-  final bool off;
 
   @override
   State<_ActionRow> createState() => _ActionRowState();
@@ -307,7 +278,7 @@ class _ActionRowState extends State<_ActionRow> {
     return MenuRow(
       label: t(widget.label),
       color: widget.danger ? p.pink : null,
-      onTap: widget.off ? null : _tap,
+      onTap: _tap,
       below: line == null
           ? null
           : Padding(

@@ -1,5 +1,24 @@
 # Wiki Log
 
+## [2026-12-26] ingest | Unused code lessons
+- Added raw/unused-code-lessons.md
+- New: sources/unused-code-lessons.md
+- Updated: sources/clutter-five-lessons.md, sources/simplify-lessons.md, index.md
+
+## [2026-12-26] ingest | Clutter five lessons
+- Added raw/clutter-five-lessons.md
+- New: sources/clutter-five-lessons.md
+- Updated: sources/plan-builder-removed-lessons.md, index.md
+
+## [2026-12-26] ingest | Plan builder removed lessons
+- Added raw/plan-builder-removed-lessons.md
+- New: sources/plan-builder-removed-lessons.md
+- Updated: sources/no-plan-clutter-lessons.md, entities/burger-menu.md, entities/launch-cut.md, entities/rows-setup-sheets.md, index.md
+
+## [2026-12-26] ingest | No-plan clutter lessons
+- New: sources/no-plan-clutter-lessons.md
+- Updated: concepts/flow-tests.md, entities/rows-setup-sheets.md, index.md
+
 > Newest first.
 
 ## [2026-12-24] ingest | Launch cut lessons

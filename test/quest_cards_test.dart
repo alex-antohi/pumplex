@@ -1,6 +1,5 @@
 // HOME's draft days (D272, D375, D441): today (the plan pointer) is open as
-// one list of its exercises; the other plan days and LAST TIME are rows at its
-// end. No plan: LAST TIME is open. LOG SET starts the open day.
+// one list of its exercises; the other plan days are pages. LOG SET starts the open day.
 
 import 'dart:convert';
 import 'dart:io';
@@ -18,6 +17,7 @@ import 'package:gym_app/game/plan.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'swipe_log.dart';
+import 'fixtures/plan_days.dart';
 
 const _profile = Profile(
   character: Character(sex: 'female', height: 80, muscle: 100, fat: 0),
@@ -60,7 +60,7 @@ void main() {
     t.view.padding = const FakeViewPadding(top: 110, bottom: 146);
     addTearDown(t.view.reset);
     now = DateTime(2026, 11, 21, 10);
-    SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson()), LogStore.planAskedKey: true});
+    SharedPreferences.setMockInitialValues({'profile_v1': jsonEncode(_profile.toJson())});
     final prefs = await SharedPreferences.getInstance();
     var store = LogStore(prefs, clock: () => now);
     if (plan) {
@@ -151,19 +151,6 @@ void main() {
       expect(find.byKey(const ValueKey('arcade-keyboard')), findsNothing);
       expect(t.widget<Text>(find.byKey(const ValueKey('day-title'))).data, name);
     }
-    expect(t.takeException(), isNull);
-  });
-
-  testWidgets('no plan and a past day: LAST TIME is open; LOG SET starts its moves', (t) async {
-    final store = await open(t, plan: false, past: true);
-    expect(_title(t), 'LAST TIME');
-    expect(find.byKey(const ValueKey('day-sq-d1')), findsNothing);
-    // Not in the end block any more: BUILD A PLAN FOR ME is in the Menu.
-    expect(find.textContaining('BUILD A PLAN'), findsNothing);
-    await swipeLog(t, settle: false);
-    await _frames(t, 20);
-    expect(store.todayIds, hasLength(1));
-    expect(store.openSession?.from?.kind, 'last');
     expect(t.takeException(), isNull);
   });
 

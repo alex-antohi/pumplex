@@ -80,20 +80,18 @@ void main() {
     expect(k('top-level'), findsOneWidget);
   });
 
-  testWidgets('the Menu: no title, LANGUAGE, SOUND, CONTACT, PRIVACY POLICY, the version line (D580, D588)', (t) async {
+  testWidgets('the Menu: no title, SOUND, CONTACT, PRIVACY POLICY, the version line (D580, D588)', (t) async {
     await onHome(t);
     await openMenu(t);
     expect(menu, findsOneWidget);
-    expect(rowText(t, 'menu-build-plan'), 'BUILD A PLAN FOR ME');
-    expect(t.getRect(k('menu-build-plan')).top, lessThan(t.getRect(k('menu-language')).top), reason: 'its own group, first');
-    expect(rowText(t, 'menu-language'), contains('LANGUAGE'));
+    expect(k('menu-build-plan'), findsNothing, reason: 'the app builds no plan (owner, 26 Dec 2026)');
     expect(rowText(t, 'menu-sound'), 'SOUND ON');
     expect(rowText(t, 'menu-contact'), 'CONTACT');
     expect(rowText(t, 'menu-privacy'), 'PRIVACY POLICY');
     expect(find.text('PUMPLEX 1.0.2'), findsOneWidget);
     expect(find.text('MENU'), findsNothing, reason: 'no title row');
-    final top = t.getRect(k('menu-language')).top;
-    for (final id in ['menu-sound', 'menu-contact', 'menu-privacy']) {
+    final top = t.getRect(k('menu-sound')).top;
+    for (final id in ['menu-contact', 'menu-privacy']) {
       expect(t.getRect(k(id)).top, greaterThan(top), reason: id);
       expect(t.getRect(k(id)).height, greaterThanOrEqualTo(48), reason: id);
     }
@@ -117,21 +115,30 @@ void main() {
     expect(menu, findsNothing);
   });
 
-  testWidgets('LANGUAGE switches EN / RO at once; the Menu stays open and its texts change (D581, D593)', (t) async {
+  testWidgets('5 quick taps on the logo switch EN / RO; a pause starts the count again; no row in the Menu (owner, 26 Dec 2026)', (t) async {
     await onHome(t);
-    await openMenu(t);
-    expect(rowText(t, 'menu-language'), contains('EN'));
-    await tapKey(t, 'menu-language');
-    expect(menu, findsOneWidget);
-    expect(I18n.instance.language, 'ro');
-    expect(rowText(t, 'menu-language'), contains('LIMBA'));
-    expect(rowText(t, 'menu-sound'), 'SUNET PORNIT');
-    expect(rowText(t, 'menu-privacy'), 'CONFIDENȚIALITATE');
-    await tapKey(t, 'menu-language');
-    expect(menu, findsOneWidget);
+    Future<void> tapLogo(int n) async {
+      for (var i = 0; i < n; i++) {
+        await t.tap(k('top-logo'));
+        await t.pump(const Duration(milliseconds: 100));
+      }
+    }
+
+    await tapLogo(4);
     expect(I18n.instance.language, 'en');
-    expect(rowText(t, 'menu-language'), contains('LANGUAGE'));
-    expect(rowText(t, 'menu-sound'), 'SOUND ON');
+    await t.pump(const Duration(milliseconds: 1100));
+    await tapLogo(4);
+    expect(I18n.instance.language, 'en', reason: 'the pause started the count again');
+    await tapLogo(1);
+    expect(I18n.instance.language, 'ro');
+    await frames(t);
+    await openMenu(t);
+    expect(rowText(t, 'menu-sound'), 'SUNET PORNIT');
+    expect(k('menu-language'), findsNothing);
+    await t.binding.handlePopRoute();
+    await frames(t);
+    await tapLogo(5);
+    expect(I18n.instance.language, 'en');
   });
 
   testWidgets('SOUND switches with sound.on / sound.off; the Menu stays open (D584)', (t) async {
@@ -173,7 +180,6 @@ void main() {
     await onHome(t);
     expect(find.bySemanticsLabel('MENU'), findsOneWidget);
     await openMenu(t);
-    expect(find.bySemanticsLabel(RegExp(r'^LANGUAGE.*EN')), findsOneWidget);
     expect(find.bySemanticsLabel('SOUND ON'), findsOneWidget);
     handle.dispose();
   });

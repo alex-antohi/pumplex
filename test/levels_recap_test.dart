@@ -59,11 +59,10 @@ void main() {
     }
   });
 
-  test('the level-up subtitle: a title level names the title, other levels a joke line', () {
+  test('the level-up subtitle: only a title level names a title', () {
     expect(t('level.newTitle', {'title': levelTitle(10)}), 'NEW TITLE: Pump Raider');
     expect(isTitleLevel(10), isTrue);
     expect(isTitleLevel(11), isFalse);
-    expect(levelUpLines[11 % 5], t('levelup.2'));
   });
 
   group('no recap card', () {

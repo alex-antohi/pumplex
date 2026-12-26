@@ -47,13 +47,14 @@ void main() {
       expect(cards(store, 'd9'), isEmpty);
     });
 
-    test('LAST TIME with no plan', () async {
+    test('no plan, a past workout: one page, the empty first day', () async {
       final store = await newStore(plan: false);
       store.addToToday(row);
       store.addSet(row);
       store.finishWorkout();
-      store.openCard(LogStore.newKey);
-      expect(cards(store, LogStore.lastKey), [row]);
+      expect(store.dayPages, [LogStore.freeKey]);
+      expect(store.cardKey, LogStore.freeKey);
+      expect(cards(store, LogStore.freeKey), isEmpty);
     });
   });
 
@@ -149,6 +150,17 @@ void main() {
       expect(store.removeExercise(deadlift), isTrue);
       expect(store.plan, isNull);
       expect(store.cardKey, LogStore.freeKey);
+    });
+
+    test('the last day removed on REORDER DAYS: the empty first day opens', () async {
+      final store = await newStore();
+      for (final id in ['d1', 'd2', 'd3']) {
+        store.openCard(LogStore.newKey);
+        store.removePlanDay(id);
+      }
+      expect(store.plan, isNull);
+      expect(store.cardKey, LogStore.freeKey);
+      expect(store.dayPages, contains(store.cardKey));
     });
 
     test('a one-off card: its only exercise ends the workout', () async {

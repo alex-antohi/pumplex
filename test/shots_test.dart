@@ -28,6 +28,7 @@ import 'package:gym_app/i18n.dart';
 import 'package:gym_app/main.dart';
 import 'package:gym_app/store.dart';
 import 'swipe_log.dart';
+import 'fixtures/plan_days.dart';
 
 final _dir = Platform.environment['SHOTS_DIR'];
 
@@ -210,7 +211,6 @@ Future<void> _setup(WidgetTester t) async {
     await t.binding.handlePopRoute();
     await _frames(t, 30);
   }
-  await _tap(t, _k('need-plan-yes'), 12);
   for (final c in gameClasses) {
     await _tap(t, _k('class-dot-${c.id}'), 12);
     await shot(t, 'class-${c.id}');
@@ -365,12 +365,7 @@ Future<void> _quest(WidgetTester t) async {
   await shot(t, 'quest-new-workout');
   await t.pumpWidget(const SizedBox());
 
-  // No plan: LAST TIME with a past day, else the empty card with BUILD A PLAN.
-  final noPlan = await _questStore();
-  await _pumpApp(t, noPlan);
-  await _intro(t);
-  await shot(t, 'quest-lasttime');
-  await t.pumpWidget(const SizedBox());
+  // No plan: the empty first day.
   final empty = await _questStore(seedPast: false);
   await _pumpApp(t, empty);
   await _intro(t);
@@ -404,7 +399,7 @@ Future<void> _quest(WidgetTester t) async {
   await shot(t, 'quest-done-tag');
   await t.pumpWidget(const SizedBox());
 
-  // No plan: SAVE AS A PLAN DAY.
+  // No plan: a workout and its result.
   final n = await _questStore();
   addCard(n, _squat);
   n.addToToday(_squat);

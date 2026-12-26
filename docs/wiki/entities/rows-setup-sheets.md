@@ -3,9 +3,9 @@ title: Rows, setup, sheets effort
 aliases: [Set rows and one-screen setup]
 type: entity
 created: 2026-12-20
-updated: 2026-12-23
+updated: 2026-12-26
 tags: [rows-setup-sheets, map]
-sources: [rows-setup-sheets-lessons]
+sources: [rows-setup-sheets-lessons, no-plan-clutter-lessons]
 ---
 
 # Rows, setup, sheets effort
@@ -33,11 +33,11 @@ built in one cloud session and reached main on 20 Dec 2026 (b904378). See [[rows
   All rows are always open. Logged: lime check, white numbers. Each row keeps its own value.
   See [[set-feedback]].
 - A bodyweight move has a live WEIGHT box ("—" until typed).
-- One setup screen. NEED A PLAN?: nothing lit at the start; LET'S GO!!! waits for YES or NO.
-  The class swipe shows name, gear and dots. Language: EN | RO toggle at the top right.
+- One setup screen. LET'S GO!!! is always on. NEED A PLAN? is gone (26 Dec 2026, [[plan-builder-removed-lessons]]).
+  The class swipe shows name, gear and dots. Language: no visible switch. Five quick taps on the PUMPLEX logo change EN / RO, in setup and on Home (owner, 26 Dec 2026).
 - Without DIFFICULTY, a built plan day has 4 exercises (Sweat).
 - The lifter does not pick a variation: CHALK adds the default one. See [[exercise-variations]].
-- BUILD A PLAN FOR ME is always in the Menu; with a plan it asks REPLACE YOUR PLAN? first.
+- BUILD A PLAN FOR ME is gone from the Menu (26 Dec 2026, [[plan-builder-removed-lessons]]).
   See [[burger-menu]].
 - The profile is a sheet at 82% (as CHALK) with tabs LIFTER | AREA | WORKOUTS and no BACK.
 - A tap on the arrow-down closes the sheet. A drag down also closes it. Every sheet has the arrow.
@@ -53,7 +53,6 @@ These are agent choices. The owner did not see them on a phone yet ([[phone-chec
 - Planned grey is 60% ink (lighter than the photo, for 4.5:1 contrast).
 - Every sheet is 40 dp taller (the arrow strip), CHALK and the profile too.
 - The Buddy hint says "...instead: tap a check."
-- The NEED A PLAN? label, YES and NO sit on one row.
 
 ## Fixed after the effort (23 Dec 2026, 45d0ef6)
 
@@ -67,10 +66,12 @@ and test/flows/sheet_arrow_test.dart.
 
 ## Related
 
+- [[no-plan-clutter-lessons]] — 26 Dec 2026: LAST TIME, NO PLAN and SAVE AS PLAN DAY removed
 - [[rows-setup-sheets-lessons]] — source
 - [[set-feedback]] — the new set rows
 - [[exercise-variations]] — chips gone
-- [[burger-menu]] — BUILD A PLAN FOR ME
+- [[burger-menu]] — BUILD A PLAN FOR ME (gone)
+- [[plan-builder-removed-lessons]] — 26 Dec 2026: the auto-built plan removed
 - [[phone-check]] — open checks
 - [[cloud-session]] — where it was built
 - [[parallel-build-sessions]] — how the subagents ran

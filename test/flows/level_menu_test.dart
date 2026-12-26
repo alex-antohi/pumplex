@@ -46,11 +46,15 @@ void main() {
     semantics.dispose();
   });
 
-  testWidgets('NEXT shows the first rung above the Highest level, and the ladder marks open, next and locked rows', (t) async {
+  testWidgets('the ladder marks open, next and locked rows; no NEXT box (owner, 26 Dec 2026)', (t) async {
+    final semantics = t.ensureSemantics();
     await home(t, highest: 5);
     await tapKey(t, 'top-level');
-    expect(find.text('NEXT · LEVEL 6'), findsOneWidget);
-    expect(find.text('REP GOBLIN + SKY'), findsOneWidget);
+    expect(k('level-next'), findsNothing);
+    expect(find.text('REP GOBLIN · SKY'), findsOneWidget);
+    expect(t.getSemantics(k('ladder-row-6')).label, startsWith('NEXT, '));
+    expect(t.getSemantics(k('ladder-row-8')).label, isNot(contains('NEXT')));
+    semantics.dispose();
     // Rows: 1, 3 open; 6 next; 8 locked.
     for (final level in [1, 3, 6, 8]) {
       expect(k('ladder-row-$level'), findsOneWidget, reason: '$level');
@@ -64,11 +68,10 @@ void main() {
     }
   });
 
-  testWidgets('at the top of the ladder the NEXT box goes', (t) async {
+  testWidgets('at the top of the ladder no row is next', (t) async {
     await home(t, highest: 50);
     await tapKey(t, 'top-level');
-    expect(k('level-next'), findsNothing);
-    expect(find.textContaining('NEXT'), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('^NEXT, ')), findsNothing);
     expect(_text(t, 'level-menu-title'), 'MYTHIC MEATHEAD');
   });
 
@@ -80,7 +83,6 @@ void main() {
     expect(_text(t, 'level-menu-lvl'), 'LVL 1');
     expect(_text(t, 'level-menu-title'), 'PUMP RAIDER');
     expect(find.text('0 / 25 XP'), findsOneWidget);
-    expect(find.text('NEXT · LEVEL 15'), findsOneWidget);
     expect(k('ladder-area-rustbelt'), findsOneWidget);
     expect(k('ladder-area-arcade'), findsNothing);
   });
@@ -150,7 +152,6 @@ void main() {
     expect(t.getRect(k('top-level')).right, lessThanOrEqualTo(360));
     await tapKey(t, 'top-level');
     expect(k('level-menu-profile'), findsOneWidget);
-    expect(find.textContaining('URMEAZĂ'), findsOneWidget);
     expect(t.takeException(), isNull);
     expect(t.getRect(k('level-menu')).top, greaterThanOrEqualTo(0));
     await tapOn(t, k('ladder-area-rustbelt'));
