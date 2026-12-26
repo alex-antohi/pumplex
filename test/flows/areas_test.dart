@@ -61,7 +61,7 @@ void main() {
     await swipeNext(t);
     expect(k('area-locked-scene'), findsOneWidget);
     expect(find.text('LEVEL 8'), findsOneWidget);
-    expect(find.text('LOCKED · LEVEL 8'), findsOneWidget);
+    expect(find.textContaining('LOCKED'), findsNothing); // the lock and the level say it once
     expect(p.store.profile!.areaId, 'riptide');
     expect(LifterFx.areaLocked.value, isTrue); // the lifter is not drawn on the grey scene
     // The colour row is not on a locked card.
@@ -80,7 +80,7 @@ void main() {
     final p = await areaTab(t, _at());
     await tapKey(t, 'area-dot-frostbite');
     await frames(t, 30);
-    expect(find.text('LOCKED · LEVEL 28'), findsOneWidget);
+    expect(find.text('LEVEL 28'), findsOneWidget);
     expect(p.store.profile!.areaId, 'riptide');
   });
 
@@ -120,7 +120,6 @@ void main() {
     final p = await areaTab(t, _at());
     await swipeNext(t);
     expect(k('area-locked-scene'), findsOneWidget);
-    expect(find.text('BLOCAT · NIVEL 8'), findsOneWidget);
     expect(find.text('NIVEL 8'), findsOneWidget);
     expect(p.store.profile!.areaId, 'riptide');
     expect(t.takeException(), isNull);
@@ -140,7 +139,7 @@ void main() {
     await frames(t);
     await swipeNext(t);
     expect(k('area-locked-scene'), findsOneWidget);
-    expect(find.text('LOCKED · LEVEL 8'), findsOneWidget);
+    expect(find.text('LEVEL 8'), findsOneWidget);
     expect(t.takeException(), isNull);
   });
 }

@@ -893,7 +893,7 @@ class _AreaViewState extends State<AreaView> with SwipeCarousel<AreaView> {
                       // The title and the subtext at the bottom.
                       SizedBox(
                         height: _areaTextHeight - 3,
-                        child: _AreaText(area: a, lockedAt: locked ? need : null, extra: locked ? null : widget.inkRow),
+                        child: _AreaText(area: a, extra: locked ? null : widget.inkRow),
                       ),
                     ],
                   ),
@@ -925,20 +925,15 @@ class _AreaViewState extends State<AreaView> with SwipeCarousel<AreaView> {
   }
 }
 
-/// The texts of one area in the card: the name and, on a locked area, the
-/// level that opens it.
+/// The texts of one area in the card: the name and, on an open area, [extra].
 class _AreaText extends StatelessWidget {
-  const _AreaText({required this.area, this.lockedAt, this.extra});
+  const _AreaText({required this.area, this.extra});
 
   final Area area;
-
-  /// The level that opens the area, null when it is open.
-  final int? lockedAt;
   final Widget? extra;
 
   @override
   Widget build(BuildContext context) {
-    final p = Pal.of(context);
     final accent = Color(area.accent);
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
@@ -958,13 +953,8 @@ class _AreaText extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             extra!,
-          ] else ...[
-          Flexible(child: ShadowTitle(area.name.toUpperCase(), size: 30, shadowColor: accent)),
-          if (lockedAt != null) ...[
-            const SizedBox(height: 8),
-            Tag(t('area.locked', {'n': lockedAt}), bg: p.panel2, fg: p.ink, size: 12, angle: 0),
-          ],
-          ],
+          ] else
+            Flexible(child: ShadowTitle(area.name.toUpperCase(), size: 30, shadowColor: accent)),
         ],
       ),
     );

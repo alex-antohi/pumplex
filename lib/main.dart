@@ -347,7 +347,7 @@ class GameShellState extends State<GameShell> {
   int _levelRun = 0;
 
   /// What the levels after [before] up to [after] opened: the new title and
-  /// the new mark colour, else one level-up line.
+  /// the new mark colour, or nothing.
   void _levelUp(int before, int after) {
     final reached = rungsBetween(before, after);
     final ink = reached.map((r) => r.inkId).nonNulls.lastOrNull;
@@ -364,7 +364,7 @@ class GameShellState extends State<GameShell> {
     _level = (
       run: ++_levelRun,
       level: after,
-      lines: opened.isEmpty ? [levelUpLines[after % 5]] : opened,
+      lines: opened,
       // After the set's own burst: FIRST SET!, then LEVEL (D431).
       delay: Duration(milliseconds: burstTextMs(areaArt[area.id]!)),
     );

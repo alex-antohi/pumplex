@@ -222,7 +222,7 @@ void main() {
     await tapKey(t, 'menu-language');
   });
 
-  testWidgets('the profile WORKOUTS tab has only PAST WORKOUTS: no backup or delete buttons (D594)', (t) async {
+  testWidgets('the profile WORKOUTS tab has only the past workouts: no backup or delete buttons (D594)', (t) async {
     await onHome(t);
     await openProfile(t);
     await tapText(t, 'WORKOUTS');

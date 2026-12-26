@@ -1,7 +1,7 @@
 // PUMPLEX fixed game data (docs/data-schema.md §3): every NAME of the game
 // (classes, starting areas, and level titles). The
 // texts are in assets/i18n/<language>.json under `class.<id>.*`,
-// `area.<id>.*`, `look.*`, `levelup.*` and `title.*`
+// `area.<id>.*`, `look.*` and `title.*`
 // (D68). All are working names and placeholders until the design team
 // sends the real ones. The numbers are in rules.dart.
 //
@@ -150,9 +150,6 @@ const facialHairLooks = [
 
 /// Kicker line of the class-select step (design: marketing working name).
 String get pathsKicker => t('class.kicker');
-
-/// The lines of the LEVEL burst when nothing new opens (one per level, in turn).
-List<String> get levelUpLines => [for (var i = 1; i <= 5; i++) t('levelup.$i')];
 
 /// Levels where a new title starts (D96, up to level 50); title.<i> is the i-th entry.
 /// They come from the Reward ladder (D554).

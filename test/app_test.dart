@@ -1561,7 +1561,7 @@ void main() {
     ];
   }
 
-  testWidgets('past sessions: compact rows fill a 1080x2340 phone; BACK at the top, clear of the title and date', (t) async {
+  testWidgets('past sessions: compact rows fill a 1080x2340 phone; BACK at the top, clear of the list and the date', (t) async {
     for (final lang in ['en', 'ro']) {
       _phone(t);
       I18n.instance.useJson(langFiles, lang: lang);
@@ -1574,23 +1574,21 @@ void main() {
       final row = find.byKey(const ValueKey('session-row-2026-11-20'));
       expect(t.getRect(row).height, lessThan(52), reason: lang);
       expect(find.descendant(of: row, matching: find.text(lang == 'en' ? '2 EX · 5 SETS' : '2 EX · 5 SERII')), findsOneWidget);
-      // BACK: above the list title, inside the screen.
+      // BACK: above the list, inside the screen.
       final screen = t.view.physicalSize / t.view.devicePixelRatio;
       final back = t.getRect(find.byKey(const ValueKey('sheet-close')));
-      final title = t.getRect(find.text(t2(lang, 'sessions.title').toUpperCase()));
-      expect(back.bottom, lessThan(title.top), reason: lang);
+      final list = t.getRect(find.byKey(const ValueKey('profile-sessions')));
+      expect(back.bottom, lessThan(list.top), reason: lang);
       expect(back.right, lessThanOrEqualTo(screen.width), reason: lang);
       expect(back.top, greaterThanOrEqualTo(0));
-      // The day in full: BACK clear of its title and its date.
+      // The day in full: BACK clear of its date.
       await t.tap(row);
       await _frames(t);
       final dayBack = t.getRect(find.byKey(const ValueKey('sheet-close')));
       final detail = find.byKey(const ValueKey('session-detail'));
-      final dayTitle = t.getRect(find.descendant(of: detail, matching: find.text(t2(lang, 'session.title').toUpperCase())));
       final date = t.getRect(find.descendant(of: detail, matching: find.textContaining(shortDate(DateTime(2026, 11, 20)).toUpperCase())).first);
-      expect(dayBack.overlaps(dayTitle), isFalse, reason: lang);
       expect(dayBack.overlaps(date), isFalse, reason: lang);
-      expect(dayBack.bottom, lessThan(dayTitle.top), reason: lang);
+      expect(dayBack.bottom, lessThan(date.top), reason: lang);
       expect(t.takeException(), isNull, reason: lang);
       await t.pumpWidget(const SizedBox());
       t.view.reset();
@@ -1707,9 +1705,9 @@ void main() {
     expect(level, greaterThan(1));
     expect(find.byKey(const ValueKey('level-burst')), findsOneWidget);
     expect(find.text('LEVEL $level'), findsOneWidget);
-    // A line under it: a level-up line, or the new title on a title level (D96).
-    final sub = isTitleLevel(level) ? I18n.instance.t('level.newTitle', {'title': levelTitle(level)}) : levelUpLines[level % 5];
-    expect(find.text(sub.toUpperCase()), findsOneWidget);
+    // A line under it only when something new opens: the title on a title level (D96).
+    final title = I18n.instance.t('level.newTitle', {'title': levelTitle(level)}).toUpperCase();
+    expect(find.text(title), isTitleLevel(level) ? findsOneWidget : findsNothing);
     await _frames(t, 70);
     expect(find.byKey(const ValueKey('level-burst')), findsNothing);
     expect(find.byKey(const ValueKey('hub-gear')), findsNothing); // no gear (D38)

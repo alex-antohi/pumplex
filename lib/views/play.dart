@@ -10,7 +10,6 @@ import '../game/model.dart';
 import '../i18n.dart';
 import '../pumplex.dart';
 import 'set_log.dart' show kgText;
-import 'sprite.dart';
 
 /// Consecutive equal sets of one exercise as runs: (first index, last
 /// index, shown values). Equal means the same weight and reps text.
@@ -73,14 +72,7 @@ class SessionPage extends StatelessWidget {
         const SizedBox(height: 6),
         for (final e in session.exercises)
           if (e.sets > 0) ...[
-            Row(
-              children: [
-                Expanded(
-                  child: Text('${_name(e.exerciseId).toUpperCase()}  ${e.sets}', style: display(15, p.ink)),
-                ),
-                TallyMarks(count: e.sets, height: 14),
-              ],
-            ),
+            Text('${_name(e.exerciseId).toUpperCase()}  ${e.sets}', style: display(15, p.ink)),
             // No log (a bodyweight move, an old day): the set count only.
             if (setLines && e.log.any((l) => !l.isEmpty))
               // Equal sets in a row share one line: SET 1–5 · 32 KG × 5 REPS (D100).

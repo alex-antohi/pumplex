@@ -26,7 +26,7 @@ class LevelBurst extends StatefulWidget {
   /// LEVEL n.
   final String title;
 
-  /// What opened (NEW TITLE, NEW MARK COLOUR), else one level-up line.
+  /// What opened (NEW TITLE, NEW MARK COLOUR); empty when nothing did.
   final List<String> lines;
 
   /// The set burst's own time: this burst comes after it.
