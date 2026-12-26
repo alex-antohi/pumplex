@@ -3,9 +3,9 @@ title: Exercise variations
 aliases: [Variation fixes]
 type: concept
 created: 2026-12-16
-updated: 2026-12-24
+updated: 2026-12-26
 tags: [exercises, data]
-sources: [report-variation-fixes, rows-setup-sheets-lessons, launch-cut-lessons]
+sources: [report-variation-fixes, rows-setup-sheets-lessons, launch-cut-lessons, tool-on-card-02-lessons]
 ---
 
 # Exercise variations
@@ -32,6 +32,9 @@ How exercise cards, tools and variants work after the variation fixes (3 Dec 202
 > ⚠️ Change (24 Dec 2026): CHALK is one list under two chip rows ([[launch-cut]]). With a tool chip
 > lit, a card adds a variation of that tool. With no tool chip it adds the rack default, as before.
 > The gear rack is not in CHALK any more.
+
+> Change (26 Dec 2026): CHALK has no tool chips. The lifter picks the tool on the card. ADD adds the
+> variation of that tool that matches the lit focus ([[tool-on-card-02-lessons]]).
 
 ## Open
 
