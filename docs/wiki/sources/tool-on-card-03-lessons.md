@@ -32,5 +32,6 @@ The third ticket of the new ADD EXERCISE: a card shows the tool that the lifter 
 ## Related
 
 - [[tool-on-card-02-lessons]]
+- [[tool-on-card-04-lessons]]
 - [[launch-cut]]
 - [[exercise-variations]]

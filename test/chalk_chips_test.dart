@@ -450,6 +450,27 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  testWidgets('smart order: the movements that the day lacks come first; an add moves no card; a new visit makes a new order', (t) async {
+    final store = await _open(t, chalk: false);
+    store.addToToday('Barbell_Bench_Press_-_Medium_Grip');
+    await _openChalk(t);
+    const press = 'move:shoulder press', dip = 'move:dip', raise = 'move:lateral raise', fly = 'move:fly', plank = 'move:plank';
+    final opened = _cards(t);
+    expect(opened.take(5), [press, dip, raise, fly, plank]);
+    await _tap(t, 'chalk-add-$press');
+    expect(_cards(t), opened);
+    // A chip: the lead cards again, from the movements missed at the open.
+    await _chip(t, 'focus.upper');
+    expect(_cards(t).take(4), [press, dip, raise, fly]);
+    await _chip(t, 'focus.upper');
+    expect(_cards(t), opened);
+    await _tap(t, 'chalk-back-today');
+    await _openChalk(t);
+    expect(_cards(t).take(4), [dip, raise, fly, plank]);
+    expect(_cards(t), hasLength(opened.length));
+    expect(t.takeException(), isNull);
+  });
+
   testWidgets('a full day says so as before, with no tool button', (t) async {
     final store = await _open(t, chalk: false);
     store.setPlan(Plan(const [PlanDay(id: 'd1', exercises: [])]));

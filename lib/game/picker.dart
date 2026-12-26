@@ -1,7 +1,10 @@
 // What the ADD EXERCISE picker knows (docs/tickets/tool-on-card/SPEC.md,
-// parts 3 and 7): which tool a card shows. Pure code: no store, no UI.
+// parts 3, 4 and 7): which tool a card shows, and in which order the cards
+// are. Pure code: no store, no UI.
 
 import 'chalk.dart';
+import 'exercises.dart';
+import 'plan.dart';
 
 /// The tool memory of one moment, from the log, the plan and the open page.
 /// Nothing of it is saved. Old ids are resolved; ids that the list does not
@@ -71,5 +74,59 @@ class ToolMemory {
       if ((_workouts[tool] ?? 0) > (_workouts[most] ?? 0)) most = tool;
     }
     return most ?? shown.where((t) => !_left.contains(t)).firstOrNull ?? shown.first;
+  }
+}
+
+/// The card order of one visit to ADD EXERCISE: up to 5 lead cards for
+/// movements that the day does not have, then all other cards, the most
+/// common first, then by name. Made when the sheet opens, and not again: an
+/// add moves no card.
+class SmartOrder {
+  /// [memory], [page] (the exercises of the open page) and [planned] (those of
+  /// the other plan days) are as of the open.
+  SmartOrder(this.memory, {Iterable<String> page = const [], Iterable<String> planned = const []})
+      : missing = _missing(memory.index.catalog, page, planned);
+
+  final ToolMemory memory;
+
+  /// The patterns that the day lacks, the most wanted first.
+  final List<String> missing;
+
+  /// With exercises on the page: the first 8 patterns of its day kind (the
+  /// later ones are fallbacks) that the page does not have. On an empty page:
+  /// the core patterns that the other plan days do not have. Else none.
+  static List<String> _missing(ExerciseCatalog catalog, Iterable<String> page, Iterable<String> planned) {
+    List<CatalogExercise> moves(Iterable<String> ids) => [for (final id in ids) ?catalog.byId[catalog.resolveId(id)]];
+    final today = moves(page), others = moves(planned);
+    final wanted = today.isNotEmpty
+        ? dayPatterns[dayKindOf(today)]!.take(8).toSet()
+        : others.isNotEmpty
+            ? corePatterns
+            : const <String>[];
+    final have = {for (final e in today.isNotEmpty ? today : others) e.pattern};
+    return [for (final p in wanted) if (!have.contains(p)) p];
+  }
+
+  /// The lead cards with the words of [line]: for each missing pattern the
+  /// most common card that matches, has rank 60 or better and does not show a
+  /// tool that the lifter left. At most 5. HARD exercises count too.
+  List<ExerciseGroup> lead(ChalkIndex index, Iterable<String> line) => _lead(index, index.search(line), line.toSet());
+
+  /// All cards of [line], the lead cards first. None is lost or doubled.
+  List<ExerciseGroup> cards(ChalkIndex index, Iterable<String> line) {
+    final common = index.search(line);
+    final first = _lead(index, common, line.toSet());
+    return [...first, for (final g in common) if (!first.contains(g)) g];
+  }
+
+  List<ExerciseGroup> _lead(ChalkIndex index, List<ExerciseGroup> common, Set<String> line) {
+    bool fits(ExerciseGroup g) {
+      final card = index.catalog.byKey[g.key]!;
+      return !memory.left.contains(memory.tool(g.key, cardTools(card, line, index)));
+    }
+
+    return [
+      for (final p in missing) ?common.where((g) => g.pattern == p && g.rank <= 60 && fits(g)).firstOrNull,
+    ].take(5).toList();
   }
 }

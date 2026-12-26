@@ -380,7 +380,8 @@ class LogStore extends ChangeNotifier {
   bool fitsMyGear(CatalogExercise e) => fitsGear(e, litTools);
 
   /// The CHALK cards for [line]: every card (no lift is hidden), the most
-  /// common first, then by name. The class and my gear have no effect.
+  /// common first, then by name. The class and my gear have no effect. The
+  /// sheet puts its lead cards first ([SmartOrder]).
   List<ExerciseGroup> chalkCards(Iterable<String> line) => ChalkIndex.of(exerciseCatalog).search(line);
 
   /// The first 5 move words of OR SAY THE MOVE (D89): the class's.

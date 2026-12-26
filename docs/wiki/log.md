@@ -1,5 +1,10 @@
 # Wiki Log
 
+## [2026-12-26] ingest | Tool on the card ticket 04 lessons
+- Added raw/tool-on-card-04-lessons.md
+- New: sources/tool-on-card-04-lessons.md
+- Updated: concepts/exercise-variations.md, entities/launch-cut.md, sources/tool-on-card-03-lessons.md, index.md, overview.md
+
 ## [2026-12-26] ingest | Tool on the card ticket 03 lessons
 - Added raw/tool-on-card-03-lessons.md
 - New: sources/tool-on-card-03-lessons.md

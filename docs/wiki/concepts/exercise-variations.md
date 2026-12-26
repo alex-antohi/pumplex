@@ -5,7 +5,7 @@ type: concept
 created: 2026-12-16
 updated: 2026-12-26
 tags: [exercises, data]
-sources: [report-variation-fixes, rows-setup-sheets-lessons, launch-cut-lessons, tool-on-card-02-lessons, tool-on-card-03-lessons]
+sources: [report-variation-fixes, rows-setup-sheets-lessons, launch-cut-lessons, tool-on-card-02-lessons, tool-on-card-03-lessons, tool-on-card-04-lessons]
 ---
 
 # Exercise variations
@@ -39,12 +39,16 @@ How exercise cards, tools and variants work after the variation fixes (3 Dec 202
 > Change (26 Dec 2026): with no pick, a card shows the tool that the lifter used last, from the log,
 > the plan and the open page. The rule is in lib/game/picker.dart ([[tool-on-card-03-lessons]]).
 
+> Change (26 Dec 2026): the card order starts with up to 5 movements that the day does not have, then
+> the most common. The order is fixed when the sheet opens ([[tool-on-card-04-lessons]]).
+
 ## Open
 
 The report lists 26 calls that the plan did not cover. The owner may have answered them since; check the tests.
 
 ## Related
 
+- [[tool-on-card-04-lessons]]
 - [[decision-log]]
 - [[launch-cut]]
 - [[launch-cut-lessons]]

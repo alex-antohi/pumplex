@@ -8,7 +8,9 @@
 // A chip changes the picked words (LogStore.chalk) and the list refilters at
 // once. There are no fold cards, no gear rack and no sideways rows here.
 //
-// The list has one loot card per move, the most common first: the move's
+// The list has one loot card per move: first up to 5 for movements that the
+// day lacks ([SmartOrder], fixed at the open), then the most common. A card
+// shows the move's
 // name, ADD TO TODAY and, with two or more tools, the tool button. The button
 // opens the tools inside the card (one card at a time). ADD TO TODAY adds the
 // shown tool's variation that matches the chips ([toolVariation]); IN TODAY
@@ -75,11 +77,21 @@ class _ChalkSheetState extends State<ChalkSheet> {
   /// The tools the lifter used, as of the last read ([_readMemory]).
   late ToolMemory _memory;
 
+  /// The card order, as of the open: an add moves no card.
+  late final SmartOrder _order;
+
   @override
   void initState() {
     super.initState();
     _readMemory();
+    _order = SmartOrder(_memory, page: store.todayIds, planned: _planned);
   }
+
+  /// The exercises of the other plan days.
+  List<String> get _planned => [
+        for (final d in store.plan?.days ?? const <PlanDay>[])
+          if (d.id != store.cardKey) ...?d.exercises,
+      ];
 
   /// Reads the log, the plan and the open page: when the sheet opens and
   /// after an add, not at each draw.
@@ -89,10 +101,7 @@ class _ChalkSheetState extends State<ChalkSheet> {
           for (final s in [...store.history.reversed, ?store.openSession]) [for (final e in s.exercises) if (e.sets > 0) e.exerciseId],
         ],
         page: store.todayIds,
-        planned: [
-          for (final d in store.plan?.days ?? const <PlanDay>[])
-            if (d.id != store.cardKey) ...?d.exercises,
-        ],
+        planned: _planned,
       );
 
   @override
@@ -103,7 +112,7 @@ class _ChalkSheetState extends State<ChalkSheet> {
       builder: (context, _) {
         final index = ChalkIndex.of(exerciseCatalog);
         final line = store.chalk;
-        final cards = store.chalkCards(line);
+        final cards = _order.cards(index, line);
         // The FORGE page, from the picked words, over CHALK (D425). Back from
         // it shows this list again. After a forge CHALK closes too (D385).
         Future<void> forge() async {
